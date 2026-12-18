@@ -5,7 +5,7 @@
 </script>
 
 <svelte:head>
-	<title>Administración · Gestor de facturas</title>
+	<title>Administration · Invoice Manager</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
@@ -14,37 +14,36 @@
 		<div class="brand">
 			<span class="brand-mark" aria-hidden="true">F</span>
 			<div>
-				<p class="brand-name">Gestor de facturas</p>
-				<p class="brand-tagline">Área de administración</p>
+				<p class="brand-name">Invoice Manager</p>
+				<p class="brand-tagline">Admin area</p>
 			</div>
 		</div>
 
 		<form method="POST" action="?/logout">
-			<button type="submit" class="logout">Cerrar sesión</button>
+			<button type="submit" class="logout">Sign out</button>
 		</form>
 	</header>
 
 	<main class="content">
 		<section class="welcome" aria-labelledby="admin-title">
-			<p class="kicker">Acceso verificado</p>
-			<h1 id="admin-title">Sesión iniciada</h1>
+			<p class="kicker">Access verified</p>
+			<h1 id="admin-title">Signed in</h1>
 			<p class="lede">
-				Entraste como <strong>{data.adminEmail}</strong>. La autenticación ya está protegiendo esta
-				área.
+				You're signed in as <strong>{data.adminEmail}</strong>. Authentication is now protecting
+				this area.
 			</p>
 
 			<div class="next-card">
-				<p class="next-label">Siguiente paso</p>
+				<p class="next-label">Next step</p>
 				<p>
-					Convertiremos este lugar en el panel de administración, con la configuración de tu negocio
-					y la gestión de clientes.
+					We'll turn this into your admin dashboard, with business settings and client management.
 				</p>
 			</div>
 		</section>
 	</main>
 
 	<footer class="foot">
-		<p>Gestor de facturas · Área privada</p>
+		<p>Invoice Manager · Private area</p>
 	</footer>
 </div>
 

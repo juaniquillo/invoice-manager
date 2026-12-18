@@ -1,18 +1,18 @@
 <script lang="ts">
 	const upcoming = [
-		'Clientes organizados en un solo lugar.',
-		'Borradores con líneas, impuestos y totales calculados.',
-		'Facturas emitidas y listas para guardar como PDF.'
+		'Clients organized in one place.',
+		'Drafts with line items, tax, and calculated totals.',
+		'Issued invoices ready to save as PDF.'
 	];
 
 	const year = new Date().getFullYear();
 </script>
 
 <svelte:head>
-	<title>Inicio · Gestor de facturas</title>
+	<title>Home · Invoice Manager</title>
 	<meta
 		name="description"
-		content="Un espacio privado para organizar clientes, preparar borradores y emitir facturas listas para imprimir."
+		content="A private workspace to organize clients, prepare drafts, and issue invoices ready to print."
 	/>
 </svelte:head>
 
@@ -21,24 +21,23 @@
 		<div class="brand">
 			<span class="brand-mark" aria-hidden="true">F</span>
 			<div>
-				<p class="brand-name">Gestor de facturas</p>
-				<p class="brand-tagline">Facturación independiente</p>
+				<p class="brand-name">Invoice Manager</p>
+				<p class="brand-tagline">Independent invoicing</p>
 			</div>
 		</div>
-		<p class="status-pill">Base en construcción</p>
+		<p class="status-pill">Foundation in progress</p>
 	</header>
 
 	<main class="hero">
 		<section class="intro" aria-labelledby="hero-title">
-			<p class="eyebrow">SvelteKit · SQLite · Desde tu equipo</p>
-			<h1 id="hero-title">Facturas claras, sin hojas de cálculo.</h1>
+			<p class="eyebrow">SvelteKit · SQLite · Local-first</p>
+			<h1 id="hero-title">Clear invoices, no spreadsheets.</h1>
 			<p class="lede">
-				Un espacio privado para organizar clientes, preparar borradores y emitir facturas listas
-				para imprimir.
+				A private workspace to organize clients, prepare drafts, and issue invoices ready to print.
 			</p>
 
 			<div class="next-card">
-				<h2>Lo que viene</h2>
+				<h2>What's coming</h2>
 				<ul role="list">
 					{#each upcoming as item (item)}
 						<li>{item}</li>
@@ -51,60 +50,61 @@
 			<div class="sheet" aria-hidden="true">
 				<div class="sheet-head">
 					<div>
-						<p class="sheet-kicker">Factura</p>
-						<p class="sheet-issuer">Servicios de desarrollo web</p>
+						<p class="sheet-kicker">Invoice</p>
+						<p class="sheet-issuer">Web development services</p>
 					</div>
 					<div class="sheet-doc">
-						<p class="sheet-label">Número</p>
+						<p class="sheet-label">Number</p>
 						<p class="sheet-number">HDLC-2026-001</p>
-						<p class="sheet-badge">Depósito · 50%</p>
+						<p class="sheet-badge">Deposit · 50%</p>
 					</div>
 				</div>
 
 				<dl class="sheet-meta">
 					<div>
-						<dt>Cliente</dt>
+						<dt>Client</dt>
 						<dd>Interactive Shore, PSC</dd>
 					</div>
 					<div>
-						<dt>Fecha</dt>
-						<dd>9 de diciembre de 2026</dd>
+						<dt>Date</dt>
+						<dd>December 9, 2026</dd>
 					</div>
 					<div>
-						<dt>Moneda</dt>
+						<dt>Currency</dt>
 						<dd>USD</dd>
 					</div>
 				</dl>
 
 				<div class="sheet-table">
 					<div class="sheet-row sheet-row-head">
-						<span>Descripción</span>
-						<span>Importe</span>
+						<span>Description</span>
+						<span>Amount</span>
 					</div>
 					<div class="sheet-row">
 						<span>
-							<strong>Fase A — Montaje, validación y QA</strong>
-							<small>Depósito del 50% contra la tarifa fija de la Fase A.</small>
+							<strong>Phase A — Setup, validation &amp; QA</strong>
+							<small>50% deposit against the Phase A fixed fee.</small>
 						</span>
 						<span class="num">USD 2,000.00</span>
 					</div>
 				</div>
 
 				<p class="sheet-total">
-					<span>Total a pagar</span>
+					<span>Total due</span>
 					<strong>USD 2,000.00</strong>
 				</p>
-				<p class="sheet-foot">Vista de referencia · Diseño Classic</p>
+				<p class="sheet-foot">Reference preview · Classic design</p>
 			</div>
 			<figcaption>
-				Tu documento conserva la línea visual de la factura actual y se imprime desde el navegador.
+				Your invoice keeps the visual language of the original document and prints straight from the
+				browser.
 			</figcaption>
 		</figure>
 	</main>
 
 	<footer class="site-footer">
-		<p>Gestor de facturas · {year}</p>
-		<p>Proyecto local sobre SvelteKit y SQLite.</p>
+		<p>Invoice Manager · {year}</p>
+		<p>A local project built on SvelteKit and SQLite.</p>
 	</footer>
 </div>
 

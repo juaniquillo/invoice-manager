@@ -12,18 +12,18 @@ import {
 const INVOICE_NUMBER = 'HDLC-2026-001';
 
 const issuer: IssuerSnapshot = {
-	name: '[Su nombre o razón social]',
-	address: '[Dirección]\n[Ciudad, PR ZIP]',
-	contact: '[correo] · [teléfono]',
-	taxId: 'EIN / ID fiscal: [_____]',
-	footerName: '[Su nombre o razón social]'
+	name: '[Your name or business name]',
+	address: '[Address]\n[City, PR ZIP]',
+	contact: '[email] · [phone]',
+	taxId: 'EIN / Tax ID: [_____]',
+	footerName: '[Your name or business name]'
 };
 
 const client: ClientSnapshot = {
 	name: 'Aimee Núñez',
 	company: 'Interactive Shore, PSC',
-	address: '[Dirección del cliente]',
-	email: '[correo del cliente]'
+	address: '[Client address]',
+	email: '[client email]'
 };
 
 const { db, sqlite, databasePath } = createDatabase();
@@ -35,7 +35,7 @@ try {
 	});
 
 	if (existing) {
-		console.log(`La factura ${INVOICE_NUMBER} ya existe; no se hicieron cambios.`);
+		console.log(`Invoice ${INVOICE_NUMBER} already exists; no changes were made.`);
 	} else {
 		const referenceDate = new Date('2026-12-09T12:00:00.000Z');
 
@@ -65,7 +65,7 @@ try {
 				.get();
 
 			if (!insertedClient) {
-				throw new Error('No se pudo crear el cliente de ejemplo.');
+				throw new Error('Could not create the sample client.');
 			}
 
 			const insertedInvoice = tx
@@ -74,23 +74,23 @@ try {
 					clientId: insertedClient.id,
 					number: INVOICE_NUMBER,
 					status: 'issued',
-					statusLabel: 'Depósito · 50%',
+					statusLabel: 'Deposit · 50%',
 					template: 'classic',
 					issueDate: '2026-12-09',
-					dueDateLabel: 'Al recibir',
+					dueDateLabel: 'Due on receipt',
 					currency: 'USD',
 					taxRateBps: 0,
 					subtotalCents: 200_000,
 					taxCents: 0,
 					totalCents: 200_000,
-					balanceLabel: 'Saldo contra aceptación',
+					balanceLabel: 'Balance upon acceptance',
 					balanceCents: 200_000,
 					terms:
-						'Depósito del 50% a la firma. El saldo de USD 2,000.00 se factura contra aceptación. La estabilización (USD 500.00, 30 días / 10 horas) es aparte y se paga antes de comenzar esa ventana. La Fase B está en pausa y no está incluida.',
+						'50% deposit upon signing. The USD 2,000.00 balance is invoiced upon acceptance. Stabilization (USD 500.00, 30 days / 10 hours) is separate and payable before that window begins. Phase B is on hold and is not included.',
 					paymentInstructions:
-						'ACH o transferencia bancaria. Los datos bancarios se comparten por separado. Referencia: HDLC-2026-001.',
+						'ACH or bank transfer. Banking details are shared separately. Reference: HDLC-2026-001.',
 					notes:
-						'Gracias por la confianza. Esta factura cubre el depósito de la Fase A; el saldo se factura al aceptar el sitio montado.',
+						'Thank you for your trust. This invoice covers the Phase A deposit; the balance is invoiced once the completed site is accepted.',
 					issuerSnapshot: issuer,
 					clientSnapshot: client,
 					issuedAt: referenceDate,
@@ -101,16 +101,16 @@ try {
 				.get();
 
 			if (!insertedInvoice) {
-				throw new Error('No se pudo crear la factura de ejemplo.');
+				throw new Error('Could not create the sample invoice.');
 			}
 
 			tx.insert(invoiceItems)
 				.values({
 					invoiceId: insertedInvoice.id,
 					position: 0,
-					title: 'Fase A — Montaje, validación y QA del tema WordPress',
+					title: 'Phase A — WordPress theme setup, validation, and QA',
 					description:
-						'Depósito del 50% contra la tarifa fija de la Fase A: USD 4,000.00 (80 horas × USD 50.00/hora). Incluye la migración al ambiente provisto, sujeta a que no haya complicaciones mayores con el hosting.',
+						'50% deposit against the Phase A fixed fee: USD 4,000.00 (80 hours × USD 50.00/hour). Includes migration to the provided environment, subject to no major hosting complications.',
 					quantityMilli: 1000,
 					unitPriceCents: 200_000,
 					amountCents: 200_000
@@ -120,8 +120,8 @@ try {
 			return { clientId: insertedClient.id, invoiceId: insertedInvoice.id };
 		});
 
-		console.log(`Datos de ejemplo creados en ${databasePath}.`);
-		console.log(`Cliente #${result.clientId}, factura #${result.invoiceId} (${INVOICE_NUMBER}).`);
+		console.log(`Sample data created in ${databasePath}.`);
+		console.log(`Client #${result.clientId}, invoice #${result.invoiceId} (${INVOICE_NUMBER}).`);
 	}
 
 	const seeded = await db.query.invoices.findFirst({
@@ -134,7 +134,7 @@ try {
 
 	if (seeded) {
 		console.log(
-			`Verificación: ${seeded.number} · ${seeded.status} · ${seeded.items.length} partida(s) · ${seeded.client.name} · total ${seeded.totalCents} centavos.`
+			`Check: ${seeded.number} · ${seeded.status} · ${seeded.items.length} line item(s) · ${seeded.client.name} · total ${seeded.totalCents} cents.`
 		);
 	}
 } finally {

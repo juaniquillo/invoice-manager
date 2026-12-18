@@ -7,7 +7,7 @@ import { normalizeEmail } from './email';
 
 export const SESSION_COOKIE_NAME = 'admin_session';
 
-/** Treinta días. */
+/** Thirty days. */
 const SESSION_DURATION_MS = 1000 * 60 * 60 * 24 * 30;
 
 export interface AuthContext {
@@ -34,8 +34,8 @@ export function findAdminByEmail(email: string) {
 }
 
 /**
- * Crea una sesión nueva. El token original solo se entrega para la cookie;
- * en SQLite se guarda únicamente su hash SHA-256.
+ * Creates a new session. The raw token is only returned for the cookie;
+ * SQLite stores only its SHA-256 hash.
  */
 export function createSession(adminUserId: number): { token: string; expiresAt: Date } {
 	const token = randomBytes(32).toString('base64url');
@@ -79,8 +79,8 @@ export function invalidateSession(sessionId: number): void {
 }
 
 export function setSessionCookie(cookies: Cookies, token: string, expiresAt: Date): void {
-	// SvelteKit aplica por defecto httpOnly, sameSite 'lax' y secure (excepto en
-	// desarrollo o sobre http://localhost), además de path '/'.
+	// SvelteKit defaults to httpOnly, sameSite 'lax', and secure (except in
+	// development or over http://localhost), plus path '/'.
 	cookies.set(SESSION_COOKIE_NAME, token, {
 		path: '/',
 		httpOnly: true,

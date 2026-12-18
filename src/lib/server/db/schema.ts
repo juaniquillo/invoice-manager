@@ -1,7 +1,7 @@
 import { relations, sql } from 'drizzle-orm';
 import { check, index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
-/** Datos del emisor congelados cuando una factura se emite. */
+/** Issuer details frozen when an invoice is issued. */
 export interface IssuerSnapshot {
 	name: string;
 	address: string;
@@ -10,7 +10,7 @@ export interface IssuerSnapshot {
 	footerName: string;
 }
 
-/** Datos del cliente congelados cuando una factura se emite. */
+/** Client details frozen when an invoice is issued. */
 export interface ClientSnapshot {
 	name: string;
 	company: string;
@@ -29,9 +29,9 @@ const updatedAtColumn = () =>
 		.$defaultFn(() => new Date());
 
 /**
- * Configuración del negocio. Es una tabla de una sola fila: id = 1.
- * Los valores del emisor se copian a la factura al emitirla para que
- * cambiar la configuración no altere documentos ya emitidos.
+ * Business settings. This is a single-row table: id = 1.
+ * Issuer values are copied onto the invoice when it is issued so changing
+ * settings does not alter already-issued documents.
  */
 export const settings = sqliteTable(
 	'settings',
@@ -51,8 +51,8 @@ export const settings = sqliteTable(
 );
 
 /**
- * Cuenta de administración. La aplicación solo permite un administrador,
- * pero la tabla está preparada para más de una cuenta en el futuro.
+ * Administrator account. The app allows only one administrator, but the
+ * table is ready for multiple accounts in the future.
  */
 export const adminUsers = sqliteTable(
 	'admin_users',
@@ -67,8 +67,8 @@ export const adminUsers = sqliteTable(
 );
 
 /**
- * Sesiones activas. Solo se guarda el hash SHA-256 del token que viaja
- * en la cookie; el token original nunca se almacena en la base de datos.
+ * Active sessions. Only the SHA-256 hash of the token carried in the cookie
+ * is stored; the raw token is never stored in the database.
  */
 export const sessions = sqliteTable(
 	'sessions',
@@ -100,8 +100,8 @@ export const clients = sqliteTable('clients', {
 });
 
 /**
- * Una factura en borrador (status = 'draft') se puede editar.
- * Al emitirla (status = 'issued') recibe número y deja de ser editable.
+ * An invoice in draft status ('draft') can be edited.
+ * Issuing it ('issued') assigns its number and makes it read-only.
  */
 export const invoices = sqliteTable(
 	'invoices',
@@ -144,9 +144,9 @@ export const invoices = sqliteTable(
 );
 
 /**
- * Líneas de una factura.
- * quantityMilli está en milésimas de unidad (1.5 -> 1500) para evitar
- * errores de punto flotante. Los importes están en centavos.
+ * Invoice line items.
+ * quantityMilli is stored in thousandths of a unit (1.5 -> 1500) to avoid
+ * floating-point errors. Amounts are in cents.
  */
 export const invoiceItems = sqliteTable(
 	'invoice_items',

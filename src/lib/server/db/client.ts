@@ -10,8 +10,8 @@ export function resolveDatabasePath(): string {
 }
 
 /**
- * Abre (o crea) la base SQLite y devuelve el cliente de Drizzle.
- * Quien llame a esta función es responsable de cerrar `sqlite` al terminar.
+ * Opens (or creates) the SQLite database and returns the Drizzle client.
+ * Callers are responsible for closing `sqlite` when finished.
  */
 export function createDatabase(databasePath = resolveDatabasePath()) {
 	if (databasePath !== ':memory:') {
