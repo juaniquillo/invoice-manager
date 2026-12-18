@@ -12,8 +12,8 @@
 </script>
 
 <svelte:head>
-	<title>Iniciar sesión · Gestor de facturas</title>
-	<meta name="description" content="Acceso privado para administrar clientes y facturas." />
+	<title>Sign in · Invoice Manager</title>
+	<meta name="description" content="Private access to manage clients and invoices." />
 </svelte:head>
 
 <main class="login-page">
@@ -22,28 +22,28 @@
 			<div class="brand-lockup">
 				<span class="brand-mark" aria-hidden="true">F</span>
 				<div>
-					<p class="brand-name">Gestor de facturas</p>
-					<p class="brand-tagline">Facturación independiente</p>
+					<p class="brand-name">Invoice Manager</p>
+					<p class="brand-tagline">Independent invoicing</p>
 				</div>
 			</div>
 
 			<div class="brand-copy">
-				<p class="brand-eyebrow">Administración privada</p>
-				<p class="brand-headline">Facturas claras, trabajo tranquilo.</p>
+				<p class="brand-eyebrow">Private administration</p>
+				<p class="brand-headline">Clear invoices, peace of mind.</p>
 				<p class="brand-text">
-					Organiza clientes, prepara borradores y emite facturas listas para imprimir desde tu
-					propio equipo.
+					Organize clients, prepare drafts, and issue invoices ready to print—all from your own
+					machine.
 				</p>
 			</div>
 
-			<p class="brand-foot">SvelteKit · SQLite · En tu propio equipo</p>
+			<p class="brand-foot">SvelteKit · SQLite · Runs on your machine</p>
 		</aside>
 
 		<section class="form-panel" aria-labelledby="login-title">
 			<div class="form-wrap">
-				<p class="form-kicker">Acceso de administrador</p>
-				<h1 id="login-title">Inicia sesión</h1>
-				<p class="form-intro">Ingresa tus credenciales para continuar.</p>
+				<p class="form-kicker">Admin access</p>
+				<h1 id="login-title">Sign in</h1>
+				<p class="form-intro">Enter your credentials to continue.</p>
 
 				<form
 					method="POST"
@@ -64,7 +64,7 @@
 					{/if}
 
 					<div class="field">
-						<label for="email">Correo electrónico</label>
+						<label for="email">Email address</label>
 						<input
 							id="email"
 							name="email"
@@ -82,7 +82,7 @@
 
 					<div class="field">
 						<div class="label-row">
-							<label for="password">Contraseña</label>
+							<label for="password">Password</label>
 							<button
 								type="button"
 								class="toggle-password"
@@ -90,9 +90,7 @@
 								aria-pressed={showPassword}
 								onclick={() => (showPassword = !showPassword)}
 							>
-								{showPassword ? 'Ocultar' : 'Mostrar'}<span class="visually-hidden">
-									contraseña
-								</span>
+								{showPassword ? 'Hide' : 'Show'}<span class="visually-hidden"> password</span>
 							</button>
 						</div>
 						<input
@@ -108,13 +106,13 @@
 					</div>
 
 					<button type="submit" class="submit" disabled={submitting}>
-						{submitting ? 'Entrando…' : 'Entrar'}
+						{submitting ? 'Signing in…' : 'Sign in'}
 					</button>
 				</form>
 
 				<div class="form-footer">
-					<p>Acceso privado. Solo existe una cuenta de administrador.</p>
-					<a href={resolve('/')}>Volver al inicio</a>
+					<p>Private access. There is only one administrator account.</p>
+					<a href={resolve('/')}>Back to home</a>
 				</div>
 			</div>
 		</section>

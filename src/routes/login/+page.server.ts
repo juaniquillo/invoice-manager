@@ -30,14 +30,14 @@ export const actions: Actions = {
 		const password = readString(formData, 'password');
 
 		if (!email || !password) {
-			return fail(400, { email, error: 'Ingresa tu correo y tu contraseña.' });
+			return fail(400, { email, error: 'Enter your email and password.' });
 		}
 
 		const admin = findAdminByEmail(email);
 		const passwordValid = admin ? await verifyPassword(admin.passwordHash, password) : false;
 
 		if (!admin || !passwordValid) {
-			return fail(400, { email, error: 'Correo o contraseña incorrectos.' });
+			return fail(400, { email, error: 'Incorrect email or password.' });
 		}
 
 		const { token, expiresAt } = createSession(admin.id);

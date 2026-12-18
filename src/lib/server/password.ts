@@ -2,7 +2,7 @@ import { argon2id, hash, verify, type HashOptions } from 'argon2';
 
 export const PASSWORD_MIN_LENGTH = 12;
 
-// Parámetros recomendados por OWASP para Argon2id (19 MiB, 2 iteraciones, 1 hilo).
+// OWASP-recommended parameters for Argon2id (19 MiB, 2 iterations, 1 thread).
 const HASH_OPTIONS: HashOptions = {
 	type: argon2id,
 	memoryCost: 19456,

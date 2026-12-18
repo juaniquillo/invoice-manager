@@ -19,14 +19,13 @@ async function promptForCredentials(): Promise<{ email: string; password: string
 	if (envEmail || envPassword) {
 		if (!envEmail || !envPassword) {
 			throw new Error(
-				'Define ADMIN_EMAIL y ADMIN_PASSWORD juntos, o ejecuta el comando sin variables para usar el modo interactivo.'
+				'Set ADMIN_EMAIL and ADMIN_PASSWORD together, or run the command without variables to use interactive mode.'
 			);
 		}
 		return { email: envEmail, password: envPassword };
 	}
 
-	// Si la entrada viene por una tubería, leemos tres líneas: correo,
-	// contraseña y confirmación.
+	// When input is piped, read three lines: email, password, and confirmation.
 	if (!stdin.isTTY || !stdout.isTTY) {
 		const chunks: Buffer[] = [];
 		for await (const chunk of stdin as AsyncIterable<Buffer | string>) {
@@ -37,13 +36,13 @@ async function promptForCredentials(): Promise<{ email: string; password: string
 			.split(/\r?\n/);
 
 		if (password !== confirmation) {
-			throw new Error('Las contraseñas no coinciden.');
+			throw new Error('Passwords do not match.');
 		}
 
 		return { email: email.trim(), password };
 	}
 
-	// En una terminal real ocultamos la contraseña mientras se escribe.
+	// In a real terminal, hide the password while it is typed.
 	let muted = false;
 	const maskedOutput = new Writable({
 		write(
@@ -71,12 +70,12 @@ async function promptForCredentials(): Promise<{ email: string; password: string
 	}
 
 	try {
-		const email = (await rl.question('Correo del administrador: ')).trim();
-		const password = await askHidden(`Contraseña (mínimo ${PASSWORD_MIN_LENGTH} caracteres): `);
-		const confirmation = await askHidden('Repite la contraseña: ');
+		const email = (await rl.question('Administrator email: ')).trim();
+		const password = await askHidden(`Password (minimum ${PASSWORD_MIN_LENGTH} characters): `);
+		const confirmation = await askHidden('Repeat password: ');
 
 		if (password !== confirmation) {
-			throw new Error('Las contraseñas no coinciden.');
+			throw new Error('Passwords do not match.');
 		}
 
 		return { email, password };
@@ -88,31 +87,31 @@ async function promptForCredentials(): Promise<{ email: string; password: string
 async function main(): Promise<void> {
 	const existing = db.select({ id: adminUsers.id }).from(adminUsers).limit(1).get();
 	if (existing) {
-		throw new Error('Ya existe una cuenta de administrador. Solo se permite una cuenta.');
+		throw new Error('An administrator account already exists. Only one account is allowed.');
 	}
 
 	const { email: rawEmail, password } = await promptForCredentials();
 	const email = normalizeEmail(rawEmail);
 
 	if (!isValidEmail(email)) {
-		throw new Error('El correo no tiene un formato válido.');
+		throw new Error('Enter a valid email address.');
 	}
 	if (password.length < PASSWORD_MIN_LENGTH) {
-		throw new Error(`La contraseña debe tener al menos ${PASSWORD_MIN_LENGTH} caracteres.`);
+		throw new Error(`Password must be at least ${PASSWORD_MIN_LENGTH} characters long.`);
 	}
 
 	const passwordHash = await hashPassword(password);
 	db.insert(adminUsers).values({ email, passwordHash }).run();
 
-	console.log(`Cuenta de administrador creada: ${email}`);
-	console.log(`Base de datos: ${databasePath}`);
+	console.log(`Administrator account created: ${email}`);
+	console.log(`Database: ${databasePath}`);
 }
 
 try {
 	await main();
 } catch (error) {
 	console.error(
-		`\nNo se pudo crear el administrador: ${error instanceof Error ? error.message : String(error)}`
+		`\nCould not create the administrator: ${error instanceof Error ? error.message : String(error)}`
 	);
 	process.exitCode = 1;
 } finally {
