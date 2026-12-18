@@ -50,6 +50,44 @@ export const settings = sqliteTable(
 	(table) => [check('settings_singleton_check', sql`${table.id} = 1`)]
 );
 
+/**
+ * Cuenta de administración. La aplicación solo permite un administrador,
+ * pero la tabla está preparada para más de una cuenta en el futuro.
+ */
+export const adminUsers = sqliteTable(
+	'admin_users',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		email: text('email').notNull(),
+		passwordHash: text('password_hash').notNull(),
+		createdAt: createdAtColumn(),
+		updatedAt: updatedAtColumn()
+	},
+	(table) => [uniqueIndex('admin_users_email_unique').on(table.email)]
+);
+
+/**
+ * Sesiones activas. Solo se guarda el hash SHA-256 del token que viaja
+ * en la cookie; el token original nunca se almacena en la base de datos.
+ */
+export const sessions = sqliteTable(
+	'sessions',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		tokenHash: text('token_hash').notNull(),
+		adminUserId: integer('admin_user_id')
+			.notNull()
+			.references(() => adminUsers.id, { onDelete: 'cascade' }),
+		expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+		createdAt: createdAtColumn()
+	},
+	(table) => [
+		uniqueIndex('sessions_token_hash_unique').on(table.tokenHash),
+		index('sessions_admin_user_id_idx').on(table.adminUserId),
+		index('sessions_expires_at_idx').on(table.expiresAt)
+	]
+);
+
 export const clients = sqliteTable('clients', {
 	id: integer('id').primaryKey({ autoIncrement: true }),
 	name: text('name').notNull(),
@@ -129,6 +167,17 @@ export const invoiceItems = sqliteTable(
 	]
 );
 
+export const adminUsersRelations = relations(adminUsers, ({ many }) => ({
+	sessions: many(sessions)
+}));
+
+export const sessionsRelations = relations(sessions, ({ one }) => ({
+	adminUser: one(adminUsers, {
+		fields: [sessions.adminUserId],
+		references: [adminUsers.id]
+	})
+}));
+
 export const clientsRelations = relations(clients, ({ many }) => ({
 	invoices: many(invoices)
 }));
@@ -149,6 +198,8 @@ export const invoiceItemsRelations = relations(invoiceItems, ({ one }) => ({
 }));
 
 export type Settings = typeof settings.$inferSelect;
+export type AdminUser = typeof adminUsers.$inferSelect;
+export type Session = typeof sessions.$inferSelect;
 export type Client = typeof clients.$inferSelect;
 export type NewClient = typeof clients.$inferInsert;
 export type Invoice = typeof invoices.$inferSelect;
