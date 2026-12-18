@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Factura HDLC-2026-001 — Interactive Shore, PSC</title>
+<style>
+  :root{
+    --navy:#14213d;
+    --navy-soft:#22345c;
+    --gold:#c8a24a;
+    --gold-soft:#f7efd8;
+    --ink:#1f2937;
+    --muted:#667085;
+    --line:#e5e8f0;
+    --soft:#f7f8fb;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    color:var(--ink);
+    background:#e9edf5;
+    line-height:1.45;
+  }
+  .toolbar{
+    position:sticky;top:0;z-index:20;
+    background:rgba(20,33,61,.97);
+    color:#fff;
+    border-bottom:1px solid rgba(255,255,255,.12);
+    backdrop-filter:blur(10px);
+  }
+  .toolbar-inner{
+    max-width:1120px;margin:0 auto;padding:12px 20px;
+    display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+  }
+  .toolbar-title{font-weight:700;letter-spacing:.01em}
+  .save-status{margin-left:auto;font-size:12.5px;color:rgba(255,255,255,.72)}
+  .toolbar-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{
+    appearance:none;border:1px solid rgba(255,255,255,.28);
+    background:transparent;color:#fff;border-radius:9px;
+    padding:9px 14px;font:inherit;font-size:13.5px;font-weight:600;
+    cursor:pointer;transition:background .15s,border-color .15s;
+  }
+  .btn:hover{background:rgba(255,255,255,.1)}
+  .btn-primary{background:var(--gold);border-color:var(--gold);color:#1d1603}
+  .btn-primary:hover{background:#d6b25c}
+  .screen-hint{
+    max-width:1120px;margin:14px auto 0;padding:0 20px;
+    color:#4b5563;font-size:12.5px;
+  }
+  .sheet{
+    width:min(100% - 32px,860px);
+    margin:22px auto 48px;
+    background:#fff;
+    border-radius:16px;
+    box-shadow:0 24px 60px rgba(20,33,61,.14);
+    padding:56px 60px;
+  }
+  .top{
+    display:flex;justify-content:space-between;gap:28px;
+    border-top:6px solid var(--gold);
+    padding-top:26px;
+  }
+  .brand{display:flex;align-items:center;gap:14px}
+  .brand-mark{
+    width:44px;height:44px;border-radius:10px;background:var(--navy);color:#fff;
+    display:grid;place-items:center;font-weight:800;font-size:18px;letter-spacing:.02em;
+  }
+  .brand-kicker{font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .brand-sub{font-size:13px;color:var(--muted);margin-top:2px}
+  .doc{text-align:right}
+  .doc-label{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .doc-number{
+    font-family:ui-serif,Georgia,"Times New Roman",serif;
+    font-size:26px;line-height:1.15;color:var(--navy);font-weight:700;margin-top:3px;
+  }
+  .doc-status{
+    display:inline-block;margin-top:8px;padding:5px 10px;border-radius:999px;
+    background:var(--gold-soft);color:#755800;font-size:11.5px;font-weight:700;
+  }
+  .meta{
+    display:grid;grid-template-columns:1.08fr 1.18fr .9fr;gap:30px;
+    margin:34px 0 30px;padding:24px 0;
+    border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+  }
+  .label{
+    font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--muted);font-weight:700;margin-bottom:7px;
+  }
+  .meta .name{font-size:14px;font-weight:700;color:var(--navy);line-height:1.35}
+  .meta .value,.meta .editable{font-size:13.5px;line-height:1.55}
+  .meta .spacer{height:5px}
+  .dates div{display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-size:13px;margin-bottom:11px}
+  .dates .label{margin:0}
+  .dates .editable{text-align:left;white-space:nowrap}
+  .table-wrap{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  table{width:100%;border-collapse:collapse}
+  thead th{
+    background:var(--soft);color:var(--muted);
+    font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;
+    text-align:left;padding:12px 16px;font-weight:700;
+  }
+  th.num,td.num{text-align:right;white-space:nowrap}
+  tbody td{padding:18px 16px;vertical-align:top;border-top:1px solid var(--line);font-size:13.5px}
+  .item-title{font-weight:700;color:var(--navy);font-size:14.5px;margin-bottom:5px}
+  .item-desc{color:var(--muted);line-height:1.5;max-width:52ch}
+  .summary{display:grid;grid-template-columns:1.35fr 1fr;gap:34px;margin-top:28px;align-items:start}
+  .terms p{margin:0 0 16px;font-size:12.5px;line-height:1.55;color:var(--muted)}
+  .terms p:last-child{margin-bottom:0}
+  .totals{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+  .totals div{display:flex;justify-content:space-between;gap:16px;font-size:13px;margin-bottom:9px}
+  .totals div:last-child{margin-bottom:0}
+  .totals .total{
+    border-top:1px solid var(--line);padding-top:12px;margin-top:5px;
+    font-size:16px;font-weight:800;color:var(--navy);
+  }
+  .totals .balance{color:var(--muted);font-size:12px;margin-top:10px}
+  .notes{margin-top:26px;padding-top:20px;border-top:1px solid var(--line)}
+  .notes p{margin:0;font-size:12.5px;line-height:1.55;color:var(--muted)}
+  .footer{
+    display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+    margin-top:32px;padding-top:16px;border-top:1px solid var(--line);
+    color:var(--muted);font-size:11px;
+  }
+  .editable{border-radius:4px;outline:none;transition:background .15s,box-shadow .15s}
+  .editable:hover{background:#fcf8ec}
+  .editable:focus{background:#fff8e1;box-shadow:0 0 0 2px rgba(200,162,74,.45)}
+  @media (max-width:720px){
+    .toolbar-inner{gap:10px}
+    .save-status{margin-left:0;width:100%;order:3}
+    .sheet{width:calc(100% - 20px);margin:12px auto 28px;padding:28px 22px;border-radius:12px}
+    .top{flex-direction:column;gap:18px}
+    .doc{text-align:left}
+    .meta{grid-template-columns:1fr;gap:18px;margin:24px 0}
+    .summary{grid-template-columns:1fr;gap:22px}
+    thead th,tbody td{padding:11px 12px}
+    .item-desc{max-width:none}
+  }
+  @media print{
+    @page{size:Letter;margin:.5in}
+    body{background:#fff}
+    .toolbar,.screen-hint{display:none!important}
+    .sheet{width:auto;max-width:none;margin:0;padding:0;border-radius:0;box-shadow:none}
+    .top{padding-top:18px}
+    .meta{margin:24px 0;padding:18px 0}
+    .table-wrap,.summary,.notes,.footer{break-inside:avoid}
+    .editable:hover,.editable:focus{background:transparent;box-shadow:none}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="toolbar-inner">
+    <span class="toolbar-title">Factura HDLC-2026-001</span>
+    <span class="save-status" id="saveStatus" aria-live="polite">Los cambios se guardan en este navegador.</span>
+    <div class="toolbar-actions">
+      <button type="button" class="btn btn-primary" onclick="window.print()">Imprimir / Guardar PDF</button>
+      <button type="button" class="btn" id="resetBtn">Restablecer</button>
+    </div>
+  </div>
+</div>
+
+<p class="screen-hint">Haga clic en cualquier texto para editarlo. Los importes están fijados para este depósito; si necesita otra cantidad, duplique el archivo o pídame el cambio.</p>
+
+<main class="sheet" id="invoice">
+  <header class="top">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">F</div>
+      <div>
+        <div class="brand-kicker">Factura</div>
+        <div class="brand-sub">Servicios de desarrollo web</div>
+      </div>
+    </div>
+    <div class="doc">
+      <div class="doc-label">Número</div>
+      <div class="doc-number editable" data-field="invoice_number" contenteditable="true" spellcheck="false">HDLC-2026-001</div>
+      <div class="doc-status">Depósito · 50%</div>
+    </div>
+  </header>
+
+  <section class="meta" aria-label="Datos de la factura">
+    <div>
+      <div class="label">De</div>
+      <div class="name editable" data-field="issuer_name" contenteditable="true" spellcheck="false">[Su nombre o razón social]</div>
+      <div class="spacer"></div>
+      <div class="editable" data-field="issuer_address" contenteditable="true" spellcheck="false">[Dirección]<br>[Ciudad, PR ZIP]</div>
+      <div class="spacer"></div>
+      <div class="editable" data-field="issuer_contact" contenteditable="true" spellcheck="false">[correo] · [teléfono]</div>
+      <div class="spacer"></div>
+      <div class="editable" data-field="issuer_tax" contenteditable="true" spellcheck="false">EIN / ID fiscal: [_____]</div>
+    </div>
+    <div>
+      <div class="label">Facturar a</div>
+      <div class="name editable" data-field="client_name" contenteditable="true" spellcheck="false">Aimee Núñez</div>
+      <div class="editable" data-field="client_company" contenteditable="true" spellcheck="false">Interactive Shore, PSC</div>
+      <div class="spacer"></div>
+      <div class="editable" data-field="client_address" contenteditable="true" spellcheck="false">[Dirección del cliente]</div>
+      <div class="spacer"></div>
+      <div class="editable" data-field="client_email" contenteditable="true" spellcheck="false">[correo del cliente]</div>
+    </div>
+    <div class="dates">
+      <div><span class="label">Fecha</span><span class="editable" data-field="issue_date" contenteditable="true" spellcheck="false">9 de diciembre de 2026</span></div>
+      <div><span class="label">Vence</span><span class="editable" data-field="due_date" contenteditable="true" spellcheck="false">Al recibir</span></div>
+      <div><span class="label">Moneda</span><span>USD</span></div>
+    </div>
+  </section>
+
+  <section class="table-wrap" aria-label="Detalle de la factura">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Descripción</th>
+          <th scope="col" class="num">Cant.</th>
+          <th scope="col" class="num">Precio</th>
+          <th scope="col" class="num">Importe</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <div class="item-title editable" data-field="item_title" contenteditable="true" spellcheck="false">Fase A — Montaje, validación y QA del tema WordPress</div>
+            <div class="item-desc editable" data-field="item_desc" contenteditable="true" spellcheck="false">Depósito del 50% contra la tarifa fija de la Fase A: USD 4,000.00 (80 horas × USD 50.00/hora). Incluye la migración al ambiente provisto, sujeta a que no haya complicaciones mayores con el hosting.</div>
+          </td>
+          <td class="num">1</td>
+          <td class="num">USD 2,000.00</td>
+          <td class="num">USD 2,000.00</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="summary">
+    <div class="terms">
+      <div class="label">Condiciones</div>
+      <p class="editable" data-field="terms" contenteditable="true" spellcheck="false">Depósito del 50% a la firma. El saldo de USD 2,000.00 se factura contra aceptación. La estabilización (USD 500.00, 30 días / 10 horas) es aparte y se paga antes de comenzar esa ventana. La Fase B está en pausa y no está incluida.</p>
+      <div class="label">Pago</div>
+      <p class="editable" data-field="payment" contenteditable="true" spellcheck="false">ACH o transferencia bancaria. Los datos bancarios se comparten por separado. Referencia: HDLC-2026-001.</p>
+    </div>
+    <div class="totals" aria-label="Totales">
+      <div><span>Subtotal</span><span>USD 2,000.00</span></div>
+      <div><span>IVU</span><span>No incluido</span></div>
+      <div class="total"><span>Total a pagar</span><span>USD 2,000.00</span></div>
+      <div class="balance"><span>Saldo contra aceptación</span><span>USD 2,000.00</span></div>
+    </div>
+  </section>
+
+  <section class="notes">
+    <div class="label">Notas</div>
+    <p class="editable" data-field="notes" contenteditable="true" spellcheck="false">Gracias por la confianza. Esta factura cubre el depósito de la Fase A; el saldo se factura al aceptar el sitio montado.</p>
+  </section>
+
+  <footer class="footer">
+    <span class="editable" data-field="footer_name" contenteditable="true" spellcheck="false">[Su nombre o razón social]</span>
+    <span class="editable" data-field="footer_ref" contenteditable="true" spellcheck="false">Factura HDLC-2026-001 · Página 1 de 1</span>
+  </footer>
+</main>
+
+<script>
+(() => {
+  const STORAGE_KEY = 'hdlc-invoice-2026-001-v1';
+  const fields = Array.from(document.querySelectorAll('[data-field]'));
+  const status = document.getElementById('saveStatus');
+  let canStore = true;
+
+  try {
+    localStorage.setItem('__hdlc_invoice_test__', '1');
+    localStorage.removeItem('__hdlc_invoice_test__');
+  } catch (error) {
+    canStore = false;
+  }
+
+  function setStatus(text) {
+    if (status) status.textContent = text;
+  }
+
+  function save() {
+    if (!canStore) {
+      setStatus('Este navegador no permite guardar cambios; imprima antes de cerrar.');
+      return;
+    }
+    const data = {};
+    fields.forEach((el) => { data[el.dataset.field] = el.innerHTML; });
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      setStatus('Cambios guardados en este navegador.');
+    } catch (error) {
+      canStore = false;
+      setStatus('No se pudieron guardar los cambios; imprima antes de cerrar.');
+    }
+  }
+
+  function restore() {
+    if (!canStore) return;
+    let data = null;
+    try { data = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch (error) { data = null; }
+    if (!data || typeof data !== 'object') return;
+    fields.forEach((el) => {
+      if (typeof data[el.dataset.field] === 'string') {
+        el.innerHTML = data[el.dataset.field];
+      }
+    });
+    setStatus('Se restauraron los cambios guardados en este navegador.');
+  }
+
+  fields.forEach((el) => {
+    el.addEventListener('input', save);
+    el.addEventListener('blur', save);
+  });
+
+  const reset = document.getElementById('resetBtn');
+  if (reset) {
+    reset.addEventListener('click', () => {
+      if (!confirm('¿Borrar los cambios guardados en este navegador y volver al texto original?')) return;
+      try { localStorage.removeItem(STORAGE_KEY); } catch (error) {}
+      location.reload();
+    });
+  }
+
+  restore();
+  if (!canStore) setStatus('Este navegador no permite guardar cambios; imprima antes de cerrar.');
+})();
+</script>
+</body>
+</html>
