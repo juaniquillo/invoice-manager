@@ -1,53 +1,58 @@
-# Invoices
+# Gestor de facturas
 
-## Aplicación web (en construcción)
+Aplicación web local para gestionar clientes y facturas. Está construida con **SvelteKit**, **TypeScript**, **SQLite** y el adaptador de Node.
 
-La aplicación vive en [`app/`](app/) y usa **SvelteKit + TypeScript + SQLite**, con el adaptador de Node.
+## Requisitos
+
+- Node.js 26 (el repositorio incluye `.nvmrc` en la raíz)
+- npm
+
+## Puesta en marcha
 
 ```sh
-cd app
 npm install
+npm run db:setup
 npm run dev
 ```
 
-Abre <http://localhost:5173>. Consulta [`app/README.md`](app/README.md) para los comandos de verificación y compilación.
+Abre <http://localhost:5173> en el navegador.
 
-El archivo `HDLC-2026-001.html` se conserva sin cambios como referencia visual y de impresión.
+`db:setup` aplica las migraciones y carga la factura de referencia `HDLC-2026-001`. Ambos pasos son idempotentes: puedes volver a ejecutarlo sin duplicar datos.
 
-## `HDLC-2026-001.html`
+## Scripts
 
-A single-file invoice editor. No build, no dependencies, no server.
+| Comando               | Qué hace                                                    |
+| --------------------- | ----------------------------------------------------------- |
+| `npm run dev`         | Inicia el servidor de desarrollo en el puerto 5173.         |
+| `npm run check`       | Revisa tipos de TypeScript y diagnósticos de Svelte.        |
+| `npm run lint`        | Comprueba formato con Prettier y reglas de ESLint.          |
+| `npm run format`      | Formatea el código del proyecto.                            |
+| `npm run build`       | Genera el servidor de producción con `adapter-node`.        |
+| `npm run db:generate` | Genera una migración SQL a partir de cambios en el esquema. |
+| `npm run db:migrate`  | Aplica las migraciones pendientes a la base de datos.       |
+| `npm run db:seed`     | Carga los datos de ejemplo si todavía no existen.           |
+| `npm run db:setup`    | Ejecuta `db:migrate` y después `db:seed`.                   |
 
-### How to use
+## Base de datos
 
-1. Open `HDLC-2026-001.html` in Chrome or Edge.
-2. Click any text to edit it. Edits are saved in this browser's `localStorage`.
-3. Fill the issuer, client, tax ID and date placeholders.
-4. Click **Imprimir / Guardar PDF**.
-5. Choose **Save as PDF**, Letter, default margins. Background graphics can stay on; the invoice is still readable without them.
-6. **Restablecer** clears the saved edits in that browser and restores the template.
+- La base local vive en `data/invoices.sqlite` y no se versiona. Puedes cambiar la ruta con la variable de entorno `DATABASE_PATH`.
+- `src/lib/server/db/schema.ts` define las tablas con Drizzle ORM.
+- `src/lib/server/db/client.ts` abre SQLite, activa WAL, claves foráneas y `busy_timeout`, y crea el cliente de Drizzle.
+- `src/lib/server/db/index.ts` expone la conexión que usará la aplicación.
+- `drizzle/` contiene las migraciones SQL generadas; se versionan.
+- `scripts/seed.ts` carga la configuración inicial, la clienta y la factura `HDLC-2026-001`.
 
-The bank details are intentionally **not** printed. Send them separately, or add them under **Pago** if you prefer.
+Los importes se guardan en **centavos** (enteros). Las cantidades se guardan en **milésimas de unidad** (`1.5` se almacena como `1500`). Cuando una factura se emite, se copian a la fila los datos del emisor y del cliente como instantáneas JSON para que editar la configuración o al cliente no altere documentos ya emitidos.
 
-### Assumptions in this draft
+## Estructura
 
-- Deposit invoice for **USD 2,000.00** against the Phase A fixed fee of **USD 4,000.00** (80 hours × USD 50.00/hour).
-- Balance: **USD 2,000.00** on acceptance.
-- Migration included in the Phase A description, subject to no major hosting complications.
-- Stabilization: **USD 500.00**, separate, before the 30-day window.
-- Phase B: on hold, not included.
-- IVU: **not included**. Confirm the tax treatment before sending.
-- Invoice number `HDLC-2026-001`, date 9 December 2026, due on receipt.
-
-### If you need a different invoice
-
-- **Full USD 4,000:** duplicate the HTML, change the line price/amount, the total, the status badge, the balance and the terms.
-- **Add IVU:** add the rate and amount to the totals, then update the total.
-- **New invoice:** duplicate the file and change the number, date, amounts and footer reference.
-
-### Files
-
-- `HDLC-2026-001.html` — the editable invoice.
-- `HDLC-2026-001-preview.pdf` — one-page layout preview with placeholders. Regenerate it after filling the fields.
-
-This is a first step toward a small invoice app: one file per invoice, browser-side editing, print to PDF. A multi-invoice manager can come later.
+- `src/routes/+layout.svelte` — plantilla raíz; importa los estilos globales y el favicon.
+- `src/routes/+page.svelte` — página de inicio provisional.
+- `src/app.css` — variables de diseño y estilos globales.
+- `src/lib/server/db/` — esquema, conexión y cliente de base de datos.
+- `drizzle/` — migraciones SQL versionadas.
+- `scripts/` — tareas de línea de comandos, como la carga de datos iniciales.
+- `data/` — datos locales ignorados por Git.
+- `reference/HDLC-2026-001.html` — factura original conservada como referencia visual y de impresión.
+- `static/` — archivos públicos.
+- `vite.config.ts` — configuración de SvelteKit y del adaptador de Node.
