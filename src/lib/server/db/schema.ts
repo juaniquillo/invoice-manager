@@ -42,7 +42,7 @@ export const settings = sqliteTable(
 		issuerContact: text('issuer_contact').notNull().default(''),
 		issuerTaxId: text('issuer_tax_id').notNull().default(''),
 		issuerFooterName: text('issuer_footer_name').notNull().default(''),
-		invoicePrefix: text('invoice_prefix').notNull().default('HDLC'),
+		invoicePrefix: text('invoice_prefix').notNull().default('JQ'),
 		defaultTemplate: text('default_template').notNull().default('classic'),
 		createdAt: createdAtColumn(),
 		updatedAt: updatedAtColumn()

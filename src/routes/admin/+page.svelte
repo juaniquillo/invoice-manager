@@ -1,148 +1,102 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
+
+	const clientsHref = resolve('/admin/clients');
+	const settingsHref = resolve('/admin/settings');
 </script>
 
 <svelte:head>
-	<title>Administration · Invoice Manager</title>
-	<meta name="robots" content="noindex" />
+	<title>Overview · Invoice Manager</title>
 </svelte:head>
 
-<div class="admin-page">
-	<header class="topbar">
-		<div class="brand">
-			<span class="brand-mark" aria-hidden="true">F</span>
-			<div>
-				<p class="brand-name">Invoice Manager</p>
-				<p class="brand-tagline">Admin area</p>
-			</div>
-		</div>
-
-		<form method="POST" action="?/logout">
-			<button type="submit" class="logout">Sign out</button>
-		</form>
+<div class="page">
+	<header class="page-head">
+		<p class="kicker">Overview</p>
+		<h1>Your workspace</h1>
+		<p class="lede">
+			Signed in as <strong>{data.adminEmail}</strong>. Here is the current state of your invoicing
+			workspace.
+		</p>
 	</header>
 
-	<main class="content">
-		<section class="welcome" aria-labelledby="admin-title">
-			<p class="kicker">Access verified</p>
-			<h1 id="admin-title">Signed in</h1>
-			<p class="lede">
-				You're signed in as <strong>{data.adminEmail}</strong>. Authentication is now protecting
-				this area.
-			</p>
+	<section class="section" aria-labelledby="at-a-glance-title">
+		<div class="section-head">
+			<h2 id="at-a-glance-title">At a glance</h2>
+			<a class="section-link" href={clientsHref}>View all clients</a>
+		</div>
 
-			<div class="next-card">
-				<p class="next-label">Next step</p>
-				<p>
-					We'll turn this into your admin dashboard, with business settings and client management.
-				</p>
+		<dl class="stats">
+			<div class="stat-card">
+				<dt>Active clients</dt>
+				<dd>
+					<span class="stat-value">{data.stats.activeClients}</span>
+					<span class="stat-note">Not archived</span>
+				</dd>
 			</div>
-		</section>
-	</main>
+			<div class="stat-card">
+				<dt>Issued invoices</dt>
+				<dd>
+					<span class="stat-value">{data.stats.issuedInvoices}</span>
+					<span class="stat-note">Numbers assigned</span>
+				</dd>
+			</div>
+			<div class="stat-card">
+				<dt>Draft invoices</dt>
+				<dd>
+					<span class="stat-value">{data.stats.draftInvoices}</span>
+					<span class="stat-note">Still editable</span>
+				</dd>
+			</div>
+		</dl>
+	</section>
 
-	<footer class="foot">
-		<p>Invoice Manager · Private area</p>
-	</footer>
+	<section class="panel" aria-labelledby="setup-title">
+		<div class="panel-head">
+			<div>
+				<p class="panel-kicker">Getting started</p>
+				<h2 id="setup-title">Business profile</h2>
+			</div>
+			<span class="badge" class:ready={data.profileReady}>
+				{data.profileReady ? 'Ready' : 'Needs setup'}
+			</span>
+		</div>
+
+		{#if data.profileReady}
+			<p class="panel-text">
+				Your issuer details are saved. New invoices will copy this profile; editing it later will
+				not change invoices you have already issued.
+			</p>
+		{:else}
+			<p class="panel-text">
+				New invoices still use the sample issuer details. Add your business name, address, contact
+				line, and tax ID so your documents look complete.
+			</p>
+		{/if}
+
+		<div class="panel-actions">
+			<a class="button" href={settingsHref}>
+				{data.profileReady ? 'Review settings' : 'Open settings'}
+			</a>
+			<span class="prefix-note">Invoice prefix <strong>{data.invoicePrefix}</strong></span>
+		</div>
+	</section>
 </div>
 
 <style>
-	.admin-page {
-		display: flex;
-		flex-direction: column;
-		width: min(100% - 40px, 1040px);
-		min-height: 100vh;
-		margin: 0 auto;
-	}
-
-	.topbar {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 14px 24px;
-		padding: 26px 0 22px;
-		border-bottom: 1px solid rgb(20 33 61 / 10%);
-	}
-
-	.brand {
-		display: flex;
-		align-items: center;
-		gap: 12px;
-	}
-
-	.brand-mark {
+	.page {
 		display: grid;
-		place-items: center;
-		width: 42px;
-		height: 42px;
-		border-radius: 11px;
-		background: var(--navy);
-		box-shadow: inset 0 -3px 0 rgb(200 162 74 / 55%);
-		color: var(--white);
-		font-family: var(--font-serif);
-		font-size: 20px;
-		font-weight: 700;
+		gap: 30px;
 	}
 
-	.brand-name {
-		margin: 0;
-		color: var(--navy);
-		font-size: 15px;
-		font-weight: 700;
-		letter-spacing: -0.01em;
-	}
-
-	.brand-tagline {
-		margin: 2px 0 0;
-		color: var(--muted-strong);
-		font-size: 12px;
-	}
-
-	.topbar form {
-		margin: 0;
-	}
-
-	.logout {
-		min-height: 42px;
-		padding: 9px 16px;
-		border: 1px solid #8591a5;
-		border-radius: 10px;
-		background: rgb(255 255 255 / 72%);
-		color: var(--navy);
-		font: inherit;
-		font-size: 13px;
-		font-weight: 700;
-		cursor: pointer;
-		transition:
-			background 0.15s ease,
-			border-color 0.15s ease;
-	}
-
-	.logout:hover {
-		border-color: var(--navy);
-		background: var(--white);
-	}
-
-	.content {
-		display: grid;
-		flex: 1;
-		place-items: center;
-		padding: clamp(36px, 7vh, 76px) 0;
-	}
-
-	.welcome {
-		width: min(100%, 620px);
-		padding: clamp(28px, 5vw, 48px);
-		border: 1px solid rgb(20 33 61 / 8%);
-		border-radius: 20px;
-		background: var(--white);
-		box-shadow: 0 24px 60px rgb(20 33 61 / 12%);
+	.page-head {
+		max-width: 46rem;
 	}
 
 	.kicker {
-		margin: 0 0 12px;
+		margin: 0 0 10px;
 		color: var(--gold-ink);
 		font-size: 11px;
 		font-weight: 700;
@@ -154,14 +108,14 @@
 		margin: 0;
 		color: var(--navy);
 		font-family: var(--font-serif);
-		font-size: clamp(2.2rem, 4.5vw, 3rem);
+		font-size: clamp(2.2rem, 4vw, 2.9rem);
 		font-weight: 700;
 		letter-spacing: -0.03em;
 		line-height: 1.08;
 	}
 
 	.lede {
-		margin: 18px 0 0;
+		margin: 14px 0 0;
 		color: var(--muted-strong);
 		font-size: 15px;
 		line-height: 1.65;
@@ -174,51 +128,196 @@
 		overflow-wrap: anywhere;
 	}
 
-	.next-card {
-		margin-top: 28px;
-		padding: 18px 20px;
-		border: 1px solid var(--line);
-		border-radius: 12px;
-		background: var(--soft);
+	.section {
+		display: grid;
+		gap: 14px;
 	}
 
-	.next-card p {
+	.section-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px 16px;
+	}
+
+	.section-link {
+		display: inline-flex;
+		align-items: center;
+		min-height: 36px;
+		padding: 4px 2px;
+		color: var(--navy-soft);
+		font-size: 12.5px;
+		font-weight: 600;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	h2 {
 		margin: 0;
-		font-size: 14px;
-		line-height: 1.6;
-	}
-
-	.next-label {
-		margin-bottom: 6px !important;
-		color: var(--muted);
-		font-size: 10.5px !important;
+		color: var(--navy);
+		font-size: 12px;
 		font-weight: 700;
 		letter-spacing: 0.14em;
 		text-transform: uppercase;
 	}
 
-	.foot {
-		padding: 20px 0 26px;
-		border-top: 1px solid rgb(20 33 61 / 10%);
-		color: var(--muted-strong);
-		font-size: 12px;
-	}
-
-	.foot p {
+	.stats {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+		gap: 14px;
 		margin: 0;
 	}
 
-	@media (max-width: 540px) {
-		.admin-page {
-			width: min(100% - 28px, 1040px);
-		}
+	.stat-card {
+		padding: 18px 20px 17px;
+		border: 1px solid rgb(20 33 61 / 8%);
+		border-radius: 14px;
+		background: var(--white);
+		box-shadow: 0 8px 24px rgb(20 33 61 / 5%);
+	}
 
-		.topbar {
-			padding-top: 18px;
-		}
+	.stat-card dt {
+		color: var(--muted);
+		font-size: 10.5px;
+		font-weight: 700;
+		letter-spacing: 0.11em;
+		text-transform: uppercase;
+	}
 
-		.welcome {
-			padding: 26px 22px;
-		}
+	.stat-card dd {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		margin: 8px 0 0;
+	}
+
+	.stat-value {
+		color: var(--navy);
+		font-family: var(--font-serif);
+		font-size: 2.2rem;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+		line-height: 1;
+	}
+
+	.stat-note {
+		color: var(--muted-strong);
+		font-size: 12px;
+		line-height: 1.45;
+	}
+
+	.panel {
+		padding: clamp(24px, 3.5vw, 34px);
+		border: 1px solid rgb(20 33 61 / 8%);
+		border-radius: 18px;
+		background: var(--white);
+		box-shadow: 0 18px 46px rgb(20 33 61 / 9%);
+	}
+
+	.panel-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 12px 16px;
+	}
+
+	.panel-kicker {
+		margin: 0 0 8px;
+		color: var(--gold-ink);
+		font-size: 10.5px;
+		font-weight: 700;
+		letter-spacing: 0.15em;
+		text-transform: uppercase;
+	}
+
+	.panel h2 {
+		color: var(--navy);
+		font-family: var(--font-serif);
+		font-size: 1.5rem;
+		font-weight: 700;
+		letter-spacing: -0.02em;
+		line-height: 1.2;
+		text-transform: none;
+	}
+
+	.badge {
+		display: inline-flex;
+		align-items: center;
+		gap: 7px;
+		padding: 6px 11px;
+		border: 1px solid #f0d58a;
+		border-radius: 999px;
+		background: var(--gold-soft);
+		color: var(--gold-ink);
+		font-size: 11.5px;
+		font-weight: 700;
+		white-space: nowrap;
+	}
+
+	.badge::before {
+		content: '';
+		width: 6px;
+		height: 6px;
+		border-radius: 50%;
+		background: currentColor;
+	}
+
+	.badge.ready {
+		border-color: #abefc6;
+		background: #ecfdf3;
+		color: #067647;
+	}
+
+	.panel-text {
+		max-width: 62ch;
+		margin: 14px 0 0;
+		color: var(--muted-strong);
+		font-size: 14px;
+		line-height: 1.65;
+		text-wrap: pretty;
+	}
+
+	.panel-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 12px 18px;
+		margin-top: 22px;
+	}
+
+	.button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 44px;
+		padding: 10px 16px;
+		border: 1px solid var(--navy);
+		border-radius: 10px;
+		background: var(--navy);
+		box-shadow: 0 8px 18px rgb(20 33 61 / 15%);
+		color: var(--white);
+		font-size: 13px;
+		font-weight: 700;
+		text-decoration: none;
+		transition:
+			background-color 0.15s ease,
+			border-color 0.15s ease;
+	}
+
+	.button:hover {
+		border-color: #1b2e55;
+		background: #1b2e55;
+	}
+
+	.prefix-note {
+		color: var(--muted-strong);
+		font-size: 12.5px;
+	}
+
+	.prefix-note strong {
+		color: var(--navy);
+		letter-spacing: 0.04em;
 	}
 </style>

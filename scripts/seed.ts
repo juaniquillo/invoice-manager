@@ -48,7 +48,7 @@ try {
 					issuerContact: issuer.contact,
 					issuerTaxId: issuer.taxId,
 					issuerFooterName: issuer.footerName,
-					invoicePrefix: 'HDLC',
+					invoicePrefix: 'JQ',
 					defaultTemplate: 'classic'
 				})
 				.run();

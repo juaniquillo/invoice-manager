@@ -17,7 +17,7 @@ npm run dev
 
 Open <http://localhost:5173> in your browser.
 
-`db:setup` applies the migrations and loads the reference invoice `HDLC-2026-001`. Both steps are idempotent: you can run the command again without duplicating data.
+`db:setup` applies the migrations and loads the initial settings plus the legacy sample invoice `HDLC-2026-001`. Both steps are idempotent: you can run the command again without duplicating data. New invoice numbers use the default prefix `JQ` (for example `JQ-2026-001`); `HDLC-2026-001` is kept as the one historical sample from the original page.
 
 ### Administrator access
 
@@ -30,6 +30,17 @@ npm run admin:create
 The command prompts for an email and a password of at least 12 characters (the password is hidden while you type) and asks you to confirm it. For local automation, you can also set `ADMIN_EMAIL` and `ADMIN_PASSWORD` when running the command.
 
 Then open <http://localhost:5173/login> and sign in. Routes starting with `/admin` are protected by a session; visiting `/login` while signed in redirects to the admin area.
+
+### Admin area
+
+- `/admin` — overview with active client, issued invoice, and draft invoice counts, plus the current state of the business profile.
+- `/admin/clients` — searchable client list with Active, Archived, and All filters. Clients can be created, edited, archived, and restored. Archiving hides a client from the active list without breaking invoice history.
+- `/admin/clients/new` and `/admin/clients/[id]/edit` — client details form with server-side validation, inline errors, and progressive enhancement.
+- `/admin/settings` — issuer details (business name, address, contact line, tax ID line, footer name) and the invoice number prefix (defaults to `JQ`). Settings apply to new invoices; already-issued invoices keep their frozen snapshots and numbers.
+
+The admin shell is a nested layout: it renders the sidebar navigation, indicates the current page with `aria-current="page"`, and stays active across every `/admin/*` route.
+
+Clients are archived rather than permanently deleted, so existing invoices never lose their client record. Archived clients are hidden from the Active view but remain available under Archived and can be restored at any time.
 
 ## Scripts
 
@@ -53,7 +64,7 @@ Then open <http://localhost:5173/login> and sign in. Routes starting with `/admi
 - `src/lib/server/db/client.ts` opens SQLite, enables WAL, foreign keys, and `busy_timeout`, and creates the Drizzle client.
 - `src/lib/server/db/index.ts` exposes the connection used by the application.
 - `drizzle/` contains the generated SQL migrations; these are versioned.
-- `scripts/seed.ts` loads the initial settings, the sample client, and invoice `HDLC-2026-001`.
+- `scripts/seed.ts` loads the initial settings (invoice prefix `JQ`), the sample client, and legacy invoice `HDLC-2026-001`.
 - `scripts/create-admin.ts` creates the administrator account.
 - `admin_users` stores the email and Argon2id hash of the password; `sessions` stores only the SHA-256 hash of the session token, its expiry, and the associated administrator.
 
@@ -72,10 +83,17 @@ Amounts are stored in **cents** (integers). Quantities are stored in **thousandt
 - `src/routes/+layout.svelte` — root layout; imports the global styles and favicon.
 - `src/routes/+page.svelte` — provisional landing page.
 - `src/routes/login/` — sign-in form and its server action.
-- `src/routes/admin/` — provisional protected area; for now it confirms the session and allows signing out.
+- `src/routes/admin/+layout.server.ts` and `+layout.svelte` — protected admin shell, sidebar navigation, and sign-out form.
+- `src/routes/admin/+page.server.ts` and `+page.svelte` — overview with live counts and business profile status.
+- `src/routes/admin/clients/` — client list/search, new client, and edit/archive/restore routes.
+- `src/routes/admin/settings/` — business settings form, validation, and upsert action.
 - `src/hooks.server.ts` — route protection and loading the session into `event.locals`.
 - `src/app.css` — design tokens and global styles.
+- `src/lib/clients.ts` — shared client form types and length limits.
+- `src/lib/components/ClientForm.svelte` — reusable client details form with validation feedback and pending state.
+- `src/lib/server/clients.ts` — client form normalization and validation.
 - `src/lib/server/auth.ts`, `password.ts`, `email.ts` — sessions, password hashing, and email normalization.
+- `src/lib/server/settings.ts` — reads, saves, and checks the singleton business settings row.
 - `src/lib/server/db/` — database schema, connection, and client.
 - `drizzle/` — versioned SQL migrations.
 - `scripts/` — command-line tasks, such as initial data loading and administrator creation.
