@@ -34,9 +34,13 @@ Then open <http://localhost:5173/login> and sign in. Routes starting with `/admi
 ### Admin area
 
 - `/admin` — overview with active client, issued invoice, and draft invoice counts, plus the current state of the business profile.
+- `/admin/clients` — searchable client list with Active, Archived, and All filters. Clients can be created, edited, archived, and restored. Archiving hides a client from the active list without breaking invoice history.
+- `/admin/clients/new` and `/admin/clients/[id]/edit` — client details form with server-side validation, inline errors, and progressive enhancement.
 - `/admin/settings` — issuer details (business name, address, contact line, tax ID line, footer name) and the invoice number prefix (defaults to `JQ`). Settings apply to new invoices; already-issued invoices keep their frozen snapshots and numbers.
 
 The admin shell is a nested layout: it renders the sidebar navigation, indicates the current page with `aria-current="page"`, and stays active across every `/admin/*` route.
+
+Clients are archived rather than permanently deleted, so existing invoices never lose their client record. Archived clients are hidden from the Active view but remain available under Archived and can be restored at any time.
 
 ## Scripts
 
@@ -81,9 +85,13 @@ Amounts are stored in **cents** (integers). Quantities are stored in **thousandt
 - `src/routes/login/` — sign-in form and its server action.
 - `src/routes/admin/+layout.server.ts` and `+layout.svelte` — protected admin shell, sidebar navigation, and sign-out form.
 - `src/routes/admin/+page.server.ts` and `+page.svelte` — overview with live counts and business profile status.
+- `src/routes/admin/clients/` — client list/search, new client, and edit/archive/restore routes.
 - `src/routes/admin/settings/` — business settings form, validation, and upsert action.
 - `src/hooks.server.ts` — route protection and loading the session into `event.locals`.
 - `src/app.css` — design tokens and global styles.
+- `src/lib/clients.ts` — shared client form types and length limits.
+- `src/lib/components/ClientForm.svelte` — reusable client details form with validation feedback and pending state.
+- `src/lib/server/clients.ts` — client form normalization and validation.
 - `src/lib/server/auth.ts`, `password.ts`, `email.ts` — sessions, password hashing, and email normalization.
 - `src/lib/server/settings.ts` — reads, saves, and checks the singleton business settings row.
 - `src/lib/server/db/` — database schema, connection, and client.

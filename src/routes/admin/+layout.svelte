@@ -7,12 +7,16 @@
 	let { data, children }: { data: LayoutData; children: Snippet } = $props();
 
 	const overviewHref = resolve('/admin');
+	const clientsHref = resolve('/admin/clients');
 	const settingsHref = resolve('/admin/settings');
 	const logoutHref = `${overviewHref}?/logout`;
 
 	// resolve() returns page-relative URLs during SSR, so use route IDs for active state.
 	const routeId = $derived(page.route.id);
 	const onOverview = $derived(routeId === '/admin');
+	const onClients = $derived(
+		routeId === '/admin/clients' || Boolean(routeId?.startsWith('/admin/clients/'))
+	);
 	const onSettings = $derived(routeId === '/admin/settings');
 </script>
 
@@ -22,62 +26,81 @@
 
 <div class="admin-shell">
 	<aside class="sidebar">
-		<div class="sidebar-top">
-			<a class="brand" href={overviewHref}>
-				<span class="brand-mark" aria-hidden="true">F</span>
-				<span class="brand-text">
-					<span class="brand-name">Invoice Manager</span>
-					<span class="brand-tagline">Admin workspace</span>
-				</span>
-			</a>
+		<a class="brand" href={overviewHref}>
+			<span class="brand-mark" aria-hidden="true">F</span>
+			<span class="brand-text">
+				<span class="brand-name">Invoice Manager</span>
+				<span class="brand-tagline">Admin workspace</span>
+			</span>
+		</a>
 
-			<nav class="admin-nav" aria-label="Admin">
-				<ul role="list">
-					<li>
-						<a class="nav-link" href={overviewHref} aria-current={onOverview ? 'page' : undefined}>
-							<svg
-								aria-hidden="true"
-								viewBox="0 0 24 24"
-								width="18"
-								height="18"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="1.8"
-								stroke-linecap="round"
-								stroke-linejoin="round"
-							>
-								<rect x="3" y="3" width="7" height="7" rx="1.5" />
-								<rect x="14" y="3" width="7" height="7" rx="1.5" />
-								<rect x="3" y="14" width="7" height="7" rx="1.5" />
-								<rect x="14" y="14" width="7" height="7" rx="1.5" />
-							</svg>
-							<span>Overview</span>
-						</a>
-					</li>
-					<li>
-						<a class="nav-link" href={settingsHref} aria-current={onSettings ? 'page' : undefined}>
-							<svg
-								aria-hidden="true"
-								viewBox="0 0 24 24"
-								width="18"
-								height="18"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="1.8"
-								stroke-linecap="round"
-								stroke-linejoin="round"
-							>
-								<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h7M15 18h5" />
-								<circle cx="15" cy="6" r="2" />
-								<circle cx="9" cy="12" r="2" />
-								<circle cx="13" cy="18" r="2" />
-							</svg>
-							<span>Settings</span>
-						</a>
-					</li>
-				</ul>
-			</nav>
-		</div>
+		<nav class="admin-nav" aria-label="Admin">
+			<ul role="list">
+				<li>
+					<a class="nav-link" href={overviewHref} aria-current={onOverview ? 'page' : undefined}>
+						<svg
+							aria-hidden="true"
+							viewBox="0 0 24 24"
+							width="18"
+							height="18"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.8"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+						>
+							<rect x="3" y="3" width="7" height="7" rx="1.5" />
+							<rect x="14" y="3" width="7" height="7" rx="1.5" />
+							<rect x="3" y="14" width="7" height="7" rx="1.5" />
+							<rect x="14" y="14" width="7" height="7" rx="1.5" />
+						</svg>
+						<span>Overview</span>
+					</a>
+				</li>
+				<li>
+					<a class="nav-link" href={clientsHref} aria-current={onClients ? 'page' : undefined}>
+						<svg
+							aria-hidden="true"
+							viewBox="0 0 24 24"
+							width="18"
+							height="18"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.8"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+						>
+							<path d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19" />
+							<circle cx="10" cy="8" r="3.2" />
+							<path d="M20 19v-1.2a3 3 0 0 0-2.2-2.9" />
+							<path d="M15.5 5.3a3.2 3.2 0 0 1 0 6.2" />
+						</svg>
+						<span>Clients</span>
+					</a>
+				</li>
+				<li>
+					<a class="nav-link" href={settingsHref} aria-current={onSettings ? 'page' : undefined}>
+						<svg
+							aria-hidden="true"
+							viewBox="0 0 24 24"
+							width="18"
+							height="18"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.8"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+						>
+							<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h7M15 18h5" />
+							<circle cx="15" cy="6" r="2" />
+							<circle cx="9" cy="12" r="2" />
+							<circle cx="13" cy="18" r="2" />
+						</svg>
+						<span>Settings</span>
+					</a>
+				</li>
+			</ul>
+		</nav>
 
 		<div class="sidebar-bottom">
 			<div class="admin-identity">
@@ -128,8 +151,6 @@
 		top: 0;
 		display: flex;
 		flex-direction: column;
-		justify-content: space-between;
-		gap: 32px;
 		height: 100dvh;
 		padding: 28px 20px 22px;
 		overflow-y: auto;
@@ -247,6 +268,7 @@
 	.sidebar-bottom {
 		display: grid;
 		gap: 14px;
+		margin-top: auto;
 		padding: 18px 8px 0;
 		border-top: 1px solid rgb(255 255 255 / 12%);
 	}
@@ -321,9 +343,10 @@
 
 		.sidebar {
 			position: static;
-			flex-flow: row wrap;
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) auto;
 			align-items: center;
-			gap: 14px 18px;
+			gap: 12px 16px;
 			height: auto;
 			padding: 16px 20px 14px;
 			overflow: visible;
@@ -332,11 +355,14 @@
 		}
 
 		.brand {
+			grid-column: 1;
+			grid-row: 1;
 			padding: 0;
 		}
 
 		.admin-nav {
-			order: 3;
+			grid-column: 1 / -1;
+			grid-row: 2;
 			width: 100%;
 			margin-top: 0;
 		}
@@ -358,9 +384,12 @@
 
 		.sidebar-bottom {
 			display: flex;
+			grid-column: 2;
+			grid-row: 1;
 			align-items: center;
+			justify-self: end;
 			gap: 12px;
-			margin-left: auto;
+			margin-top: 0;
 			padding: 0;
 			border-top: 0;
 		}
