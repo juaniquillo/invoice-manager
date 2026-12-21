@@ -54,7 +54,9 @@
 	</p>
 
 	{#if data.notice}
-		<p class="notice" role="status">{data.notice}</p>
+		<p class="notice" class:success={data.notice.tone === 'success'} role="status">
+			{data.notice.text}
+		</p>
 	{/if}
 
 	<ClassicInvoice invoice={data.document} />
@@ -203,6 +205,12 @@
 		font-size: 13.5px;
 		font-weight: 600;
 		line-height: 1.5;
+	}
+
+	.notice.success {
+		border-color: #abefc6;
+		background: #ecfdf3;
+		color: #067647;
 	}
 
 	@media print {

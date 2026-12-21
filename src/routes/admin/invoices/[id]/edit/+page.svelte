@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import InvoiceForm from '#lib/components/InvoiceForm.svelte';
 	import type { InvoiceFormErrors } from '../../../../../lib/invoices';
 	import type { ActionData, PageData } from './$types';
@@ -8,6 +9,7 @@
 	const emptyErrors: InvoiceFormErrors = {};
 	const values = $derived(form?.values ?? data.values);
 	const errors = $derived(form?.errors ?? emptyErrors);
+	const settingsHref = resolve('/admin/settings');
 </script>
 
 <svelte:head>
@@ -28,7 +30,9 @@
 	</header>
 
 	{#if data.notice && !form?.success}
-		<p class="notice" role="status">{data.notice}</p>
+		<p class="notice" class:warning={data.notice.tone === 'warning'} role="status">
+			{data.notice.text}
+		</p>
 	{/if}
 
 	<InvoiceForm
@@ -39,6 +43,34 @@
 		success={form?.success ?? false}
 		submitLabel="Save draft"
 	/>
+
+	<section class="issue-card" aria-labelledby="issue-invoice-title">
+		<p class="issue-kicker">Finalize</p>
+		<h2 id="issue-invoice-title">Issue invoice</h2>
+
+		{#if data.businessProfileReady}
+			<p>
+				Issuing assigns the next number in the
+				<strong>{data.invoicePrefix}-{data.issueYear}-###</strong> sequence and locks this draft. You
+				can still preview and download it afterward, but it can no longer be edited or deleted.
+			</p>
+			<p class="issue-note">
+				Only saved values are issued. Save the draft first if you changed anything above.
+			</p>
+			<form method="POST" action="?/issue" aria-labelledby="issue-invoice-title">
+				<button type="submit" class="issue-button">Issue and lock invoice</button>
+			</form>
+		{:else}
+			<p>
+				Your business profile still uses placeholder issuer details. Add your business name in
+				Settings before issuing an invoice so the final document shows the right “From” details.
+			</p>
+			<div class="issue-actions">
+				<button type="button" class="issue-button" disabled>Issue and lock invoice</button>
+				<a class="settings-link" href={settingsHref}>Complete business profile in Settings</a>
+			</div>
+		{/if}
+	</section>
 
 	<section class="delete-card" aria-labelledby="delete-draft-title">
 		<p class="panel-kicker">Danger zone</p>
@@ -127,6 +159,113 @@
 		font-size: 13.5px;
 		font-weight: 600;
 		line-height: 1.5;
+	}
+
+	.notice.warning {
+		border-color: #fedf89;
+		background: #fffaeb;
+		color: #b54708;
+	}
+
+	.issue-card {
+		padding: clamp(22px, 3.5vw, 30px);
+		border: 1px solid #f0d58a;
+		border-radius: 16px;
+		background: rgb(255 255 255 / 76%);
+	}
+
+	.issue-kicker {
+		margin: 0 0 8px;
+		color: var(--gold-ink);
+		font-size: 10.5px;
+		font-weight: 700;
+		letter-spacing: 0.15em;
+		text-transform: uppercase;
+	}
+
+	.issue-card h2 {
+		margin: 0;
+		color: var(--navy);
+		font-family: var(--font-serif);
+		font-size: 1.35rem;
+		font-weight: 700;
+		letter-spacing: -0.015em;
+		line-height: 1.25;
+	}
+
+	.issue-card p {
+		max-width: 66ch;
+		margin: 10px 0 0;
+		color: var(--muted-strong);
+		font-size: 13.5px;
+		line-height: 1.65;
+	}
+
+	.issue-card p strong {
+		color: var(--navy);
+		font-weight: 700;
+		white-space: nowrap;
+	}
+
+	.issue-card .issue-note {
+		margin-top: 8px;
+		color: var(--muted);
+		font-size: 12.5px;
+	}
+
+	.issue-card form,
+	.issue-actions {
+		margin-top: 18px;
+	}
+
+	.issue-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 12px 18px;
+	}
+
+	.issue-button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 44px;
+		padding: 10px 16px;
+		border: 1px solid var(--navy);
+		border-radius: 10px;
+		background: var(--navy);
+		box-shadow: 0 8px 18px rgb(20 33 61 / 15%);
+		color: var(--white);
+		font: inherit;
+		font-size: 13px;
+		font-weight: 700;
+		cursor: pointer;
+		transition:
+			background-color 0.15s ease,
+			border-color 0.15s ease;
+	}
+
+	.issue-button:hover:not(:disabled) {
+		border-color: #1b2e55;
+		background: #1b2e55;
+	}
+
+	.issue-button:disabled {
+		box-shadow: none;
+		opacity: 0.55;
+		cursor: not-allowed;
+	}
+
+	.settings-link {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		padding: 4px 2px;
+		color: var(--navy-soft);
+		font-size: 13px;
+		font-weight: 600;
+		text-decoration: underline;
+		text-underline-offset: 3px;
 	}
 
 	.delete-card {

@@ -36,6 +36,7 @@ Then open <http://localhost:5173/login> and sign in. Routes starting with `/admi
 - `/admin` — overview with active client, issued invoice, and draft invoice counts, links to clients and invoices, plus the current state of the business profile.
 - `/admin/invoices` — invoice list with All, Drafts, and Issued filters. Drafts show their current total and link to the editor; issued invoices link to their locked preview and download page.
 - `/admin/invoices/new` and `/admin/invoices/[id]/edit` — draft editor with active client selection, multiple line items, tax (IVU) treatment, an optional balance reminder, terms, payment instructions, and notes. The totals preview updates as you type; the server recalculates and stores every amount in cents. Drafts can be permanently deleted from the edit page.
+- **Issuing a draft:** the edit page includes an **Issue and lock invoice** card. It is disabled while the business profile still uses placeholder issuer details, with a link to Settings; the server action enforces the same check. Issuing assigns the next `{prefix}-{YYYY}-{NNN}` number, recalculates totals from the stored line items, freezes issuer/client snapshots, and locks the draft. Issued invoices keep their stored template, and their line items, text, and dates can no longer be changed.
 - `/admin/invoices/[id]` — read-only Classic preview for an issued invoice. **Download PDF** opens the browser print dialog, where saving as PDF keeps the original layout without adding another PDF library to the app. The page renders the frozen issuer/client snapshots and stored line items, so later settings or client edits never change an issued copy.
 - `/admin/clients` — searchable client list with Active, Archived, and All filters. Clients can be created, edited, archived, and restored. Archiving hides a client from the active list without breaking invoice history.
 - `/admin/clients/new` and `/admin/clients/[id]/edit` — client details form with server-side validation, inline errors, and progressive enhancement.
@@ -75,7 +76,7 @@ Drafts stay unnumbered and editable until they are issued. Issued invoices are r
 
 Amounts are stored in **cents** (integers). Quantities are stored in **thousandths of a unit** (`1.5` is stored as `1500`). Line amounts multiply thousandths by cents and round half-up to whole cents using integer arithmetic. Tax rates are stored in **basis points** (`11.5%` is `1150`); tax is rounded half-up in the same way. A draft stores its calculated subtotal, tax, and total, a null invoice number, and null issuer/client snapshots until it is issued.
 
-When an invoice is issued, the issuer and client details are copied onto the row as JSON snapshots so editing settings or a client later does not alter documents that have already been issued.
+When an invoice is issued, the issuer and client details are copied onto the row as JSON snapshots so editing settings or a client later does not alter documents that have already been issued. Issuing runs in an immediate SQLite transaction: it rechecks the draft, profile readiness, and line items, recalculates subtotal/tax/total from the stored line amounts, and allocates the next number for the current prefix and the issue date’s year. Numbers are independent per prefix and year (`JQ-2026-001`, `JQ-2025-001`, `ABC-2026-001`); legacy formats such as `HDLC-2026-001` are ignored. The unique index on `invoices.number` is the final safety net against duplicates.
 
 ## Authentication
 
@@ -92,13 +93,14 @@ When an invoice is issued, the issuer and client details are copied onto the row
 - `src/routes/login/` — sign-in form and its server action.
 - `src/routes/admin/+layout.server.ts` and `+layout.svelte` — protected admin shell, sidebar navigation, and sign-out form.
 - `src/routes/admin/+page.server.ts` and `+page.svelte` — overview with live counts, links, and business profile status.
-- `src/routes/admin/invoices/` — invoice list with status filters, new draft route, draft edit/delete route, and the read-only issued invoice preview/download route.
+- `src/routes/admin/invoices/` — invoice list with status filters, new draft route, draft edit/issue/delete route, and the read-only issued invoice preview/download route.
 - `src/routes/admin/clients/` — client list/search, new client, and edit/archive/restore routes.
 - `src/routes/admin/settings/` — business settings form, validation, and upsert action.
 - `src/hooks.server.ts` — route protection and loading the session into `event.locals`.
 - `src/app.css` — design tokens and global styles.
-- `src/lib/invoices.ts` — shared invoice form types, limits, number/date parsers, cent-based calculations, and formatting helpers.
+- `src/lib/invoices.ts` — shared invoice form types, limits, number/date parsers, invoice-number helpers, cent-based calculations, and formatting helpers.
 - `src/lib/server/invoices.ts` — invoice form reading, server-side validation, client options, and database-to-form mapping.
+- `src/lib/server/issuing.ts` — transactional draft issuing, profile readiness gate, number allocation, total recalculation, and issuer/client snapshot freezing.
 - `src/lib/components/InvoiceForm.svelte` — reusable draft editor with bound fields, dynamic line items, tax and balance sections, live totals preview, and validation feedback.
 - `src/lib/components/ClassicInvoice.svelte` — frozen-data Classic invoice layout with English print labels, Letter print styles, and a browser-print-friendly design based on the reference invoice.
 - `src/lib/clients.ts` — shared client form types and length limits.

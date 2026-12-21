@@ -1,5 +1,6 @@
 import { and, asc, eq } from 'drizzle-orm';
 import { error, fail, redirect } from '@sveltejs/kit';
+import { getInvoiceIssueYear } from '../../../../../lib/invoices';
 import { db } from '../../../../../lib/server/db/index';
 import { invoiceItems, invoices } from '../../../../../lib/server/db/schema';
 import {
@@ -8,10 +9,23 @@ import {
 	toInvoiceFormValues,
 	validateInvoiceForm
 } from '../../../../../lib/server/invoices';
+import { issueInvoice } from '../../../../../lib/server/issuing';
+import { getBusinessSettings, isBusinessProfileReady } from '../../../../../lib/server/settings';
 import type { Actions, PageServerLoad } from './$types';
 
 const NOTICES = {
-	created: 'Draft created. It stays unnumbered and editable until you issue it.'
+	created: {
+		text: 'Draft created. It stays unnumbered and editable until you issue it.',
+		tone: 'success'
+	},
+	'profile-required': {
+		text: 'Complete your business profile in Settings before issuing invoices.',
+		tone: 'warning'
+	},
+	'no-items': {
+		text: 'Add at least one line item before issuing this draft.',
+		tone: 'warning'
+	}
 } as const;
 
 function parseInvoiceId(value: string): number {
@@ -53,6 +67,8 @@ export const load: PageServerLoad = ({ params, url }) => {
 			? NOTICES[noticeKey as keyof typeof NOTICES]
 			: null;
 
+	const business = getBusinessSettings();
+
 	return {
 		invoice: {
 			id: invoice.id,
@@ -60,6 +76,9 @@ export const load: PageServerLoad = ({ params, url }) => {
 		},
 		values: toInvoiceFormValues(invoice, items),
 		clients,
+		businessProfileReady: isBusinessProfileReady(business),
+		invoicePrefix: business.invoicePrefix,
+		issueYear: getInvoiceIssueYear(invoice.issueDate),
 		notice
 	};
 };
@@ -148,6 +167,26 @@ export const actions: Actions = {
 			success: true,
 			message: 'Draft saved.'
 		};
+	},
+
+	issue: ({ params }) => {
+		const id = parseInvoiceId(params.id);
+		const result = issueInvoice(id);
+
+		if (result.status === 'not-found') {
+			error(404, 'Invoice not found.');
+		}
+		if (result.status === 'already-issued') {
+			redirect(303, `/admin/invoices/${id}?notice=locked`);
+		}
+		if (result.status === 'profile-incomplete') {
+			redirect(303, `/admin/invoices/${id}/edit?notice=profile-required`);
+		}
+		if (result.status === 'no-items') {
+			redirect(303, `/admin/invoices/${id}/edit?notice=no-items`);
+		}
+
+		redirect(303, `/admin/invoices/${id}?notice=issued`);
 	},
 
 	delete: ({ params }) => {

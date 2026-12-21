@@ -287,6 +287,40 @@ export function formatLongIsoDate(value: string): string {
 	return longDateFormatter.format(new Date(Date.UTC(year, month - 1, day)));
 }
 
+/** Returns the four-digit year from a document issue date (YYYY-MM-DD). */
+export function getInvoiceIssueYear(issueDate: string): string {
+	return issueDate.slice(0, 4);
+}
+
+/** Formats a sequence as PREFIX-YYYY-NNN, for example JQ-2026-001. */
+export function formatInvoiceNumber(prefix: string, year: string, sequence: number): string {
+	return `${prefix}-${year}-${String(sequence).padStart(3, '0')}`;
+}
+
+/**
+ * Finds the next available number for one prefix and year. Existing numbers in other
+ * years, other prefixes, or legacy formats (such as HDLC-2026-001) are left out.
+ */
+export function nextInvoiceNumber(
+	existingNumbers: Iterable<string | null>,
+	prefix: string,
+	year: string
+): string {
+	const stem = `${prefix}-${year}-`;
+	let highest = 0;
+
+	for (const number of existingNumbers) {
+		if (!number || !number.startsWith(stem)) continue;
+		const suffix = number.slice(stem.length);
+		if (!/^\d+$/.test(suffix)) continue;
+		const sequence = Number(suffix);
+		if (!Number.isSafeInteger(sequence)) continue;
+		highest = Math.max(highest, sequence);
+	}
+
+	return formatInvoiceNumber(prefix, year, highest + 1);
+}
+
 /** Returns today's local calendar date as YYYY-MM-DD. */
 export function getTodayIsoDate(date = new Date()): string {
 	const year = date.getFullYear();

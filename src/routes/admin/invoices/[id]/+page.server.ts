@@ -6,7 +6,14 @@ import { invoiceItems, invoices } from '../../../../lib/server/db/schema';
 import type { PageServerLoad } from './$types';
 
 const NOTICES = {
-	locked: 'Issued invoices are locked. You can still preview and download a copy below.'
+	locked: {
+		text: 'Issued invoices are locked. You can still preview and download a copy below.',
+		tone: 'info'
+	},
+	issued: {
+		text: 'Invoice issued and locked. You can preview and download a copy below.',
+		tone: 'success'
+	}
 } as const;
 
 function parseInvoiceId(value: string): number {
