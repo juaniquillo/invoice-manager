@@ -1,0 +1,193 @@
+<script lang="ts">
+	import InvoiceForm from '#lib/components/InvoiceForm.svelte';
+	import type { InvoiceFormErrors } from '../../../../../lib/invoices';
+	import type { ActionData, PageData } from './$types';
+
+	let { data, form }: { data: PageData; form: ActionData } = $props();
+
+	const emptyErrors: InvoiceFormErrors = {};
+	const values = $derived(form?.values ?? data.values);
+	const errors = $derived(form?.errors ?? emptyErrors);
+</script>
+
+<svelte:head>
+	<title>Edit draft · Invoice Manager</title>
+</svelte:head>
+
+<div class="page">
+	<header class="page-head">
+		<p class="kicker">Invoices</p>
+		<div class="title-row">
+			<h1 id="invoice-form-title">Edit draft</h1>
+			<span class="status-badge">Draft</span>
+		</div>
+		<p class="lede">
+			Editing the draft for <strong>{data.invoice.clientName}</strong>. Drafts stay unnumbered and
+			editable until you issue them.
+		</p>
+	</header>
+
+	{#if data.notice && !form?.success}
+		<p class="notice" role="status">{data.notice}</p>
+	{/if}
+
+	<InvoiceForm
+		{values}
+		{errors}
+		clients={data.clients}
+		message={form?.message ?? ''}
+		success={form?.success ?? false}
+		submitLabel="Save draft"
+	/>
+
+	<section class="delete-card" aria-labelledby="delete-draft-title">
+		<p class="panel-kicker">Danger zone</p>
+		<h2 id="delete-draft-title">Delete draft</h2>
+		<p>
+			Permanently delete this draft and all of its line items. This cannot be undone. Issued
+			invoices are locked and cannot be deleted here.
+		</p>
+		<form method="POST" action="?/delete" aria-labelledby="delete-draft-title">
+			<button type="submit" class="delete-button">Delete draft permanently</button>
+		</form>
+	</section>
+</div>
+
+<style>
+	.page {
+		display: grid;
+		gap: 24px;
+	}
+
+	.page-head {
+		max-width: 46rem;
+	}
+
+	.kicker {
+		margin: 0 0 10px;
+		color: var(--gold-ink);
+		font-size: 11px;
+		font-weight: 700;
+		letter-spacing: 0.15em;
+		text-transform: uppercase;
+	}
+
+	.title-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 10px 14px;
+	}
+
+	h1 {
+		margin: 0;
+		color: var(--navy);
+		font-family: var(--font-serif);
+		font-size: clamp(2.2rem, 4vw, 2.9rem);
+		font-weight: 700;
+		letter-spacing: -0.03em;
+		line-height: 1.08;
+	}
+
+	.status-badge {
+		display: inline-flex;
+		align-items: center;
+		padding: 5px 10px;
+		border: 1px solid #f0d58a;
+		border-radius: 999px;
+		background: var(--gold-soft);
+		color: var(--gold-ink);
+		font-size: 11.5px;
+		font-weight: 700;
+		white-space: nowrap;
+	}
+
+	.lede {
+		margin: 14px 0 0;
+		color: var(--muted-strong);
+		font-size: 15px;
+		line-height: 1.65;
+		text-wrap: pretty;
+	}
+
+	.lede strong {
+		color: var(--navy);
+		font-weight: 700;
+		overflow-wrap: anywhere;
+	}
+
+	.notice {
+		max-width: 46rem;
+		margin: 0;
+		padding: 11px 14px;
+		border: 1px solid #abefc6;
+		border-radius: 10px;
+		background: #ecfdf3;
+		color: #067647;
+		font-size: 13.5px;
+		font-weight: 600;
+		line-height: 1.5;
+	}
+
+	.delete-card {
+		padding: clamp(22px, 3.5vw, 30px);
+		border: 1px solid #f2b8b5;
+		border-radius: 16px;
+		background: rgb(255 255 255 / 68%);
+	}
+
+	.panel-kicker {
+		margin: 0 0 8px;
+		color: #912018;
+		font-size: 10.5px;
+		font-weight: 700;
+		letter-spacing: 0.15em;
+		text-transform: uppercase;
+	}
+
+	.delete-card h2 {
+		margin: 0;
+		color: var(--navy);
+		font-family: var(--font-serif);
+		font-size: 1.35rem;
+		font-weight: 700;
+		letter-spacing: -0.015em;
+		line-height: 1.25;
+	}
+
+	.delete-card p {
+		max-width: 62ch;
+		margin: 10px 0 0;
+		color: var(--muted-strong);
+		font-size: 13.5px;
+		line-height: 1.65;
+	}
+
+	.delete-card form {
+		margin-top: 18px;
+	}
+
+	.delete-button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 44px;
+		padding: 10px 16px;
+		border: 1px solid #d92d20;
+		border-radius: 10px;
+		background: var(--white);
+		color: #912018;
+		font: inherit;
+		font-size: 13px;
+		font-weight: 700;
+		cursor: pointer;
+		transition:
+			background-color 0.15s ease,
+			border-color 0.15s ease;
+	}
+
+	.delete-button:hover {
+		border-color: #b42318;
+		background: #fef3f2;
+	}
+</style>

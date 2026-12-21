@@ -1,0 +1,86 @@
+import { fail, redirect } from '@sveltejs/kit';
+import { db } from '../../../../lib/server/db/index';
+import { invoiceItems, invoices } from '../../../../lib/server/db/schema';
+import {
+	createEmptyInvoiceFormValues,
+	getClientOptions,
+	readInvoiceForm,
+	validateInvoiceForm
+} from '../../../../lib/server/invoices';
+import { getDefaultInvoiceTemplate } from '../../../../lib/server/settings';
+import type { Actions, PageServerLoad } from './$types';
+
+export const load: PageServerLoad = () => {
+	return {
+		values: createEmptyInvoiceFormValues(),
+		clients: getClientOptions()
+	};
+};
+
+export const actions: Actions = {
+	save: async ({ request }) => {
+		const clients = getClientOptions();
+		const values = readInvoiceForm(await request.formData());
+		const { errors, data } = validateInvoiceForm(
+			values,
+			new Set(clients.map((client) => client.id))
+		);
+
+		if (!data) {
+			return fail(400, {
+				values,
+				errors,
+				success: false,
+				message: 'Please fix the highlighted fields.'
+			});
+		}
+
+		const now = new Date();
+		const template = getDefaultInvoiceTemplate();
+
+		const invoiceId = db.transaction((tx) => {
+			const inserted = tx
+				.insert(invoices)
+				.values({
+					clientId: data.clientId,
+					number: null,
+					status: 'draft',
+					statusLabel: data.statusLabel,
+					template,
+					issueDate: data.issueDate,
+					dueDateLabel: data.dueDateLabel,
+					currency: 'USD',
+					taxRateBps: data.taxRateBps,
+					subtotalCents: data.subtotalCents,
+					taxCents: data.taxCents,
+					totalCents: data.totalCents,
+					balanceLabel: data.balanceLabel,
+					balanceCents: data.balanceCents,
+					terms: data.terms,
+					paymentInstructions: data.paymentInstructions,
+					notes: data.notes,
+					createdAt: now,
+					updatedAt: now
+				})
+				.returning({ id: invoices.id })
+				.get();
+
+			if (!inserted) {
+				throw new Error('Could not create the invoice draft.');
+			}
+
+			tx.insert(invoiceItems)
+				.values(
+					data.items.map((item) => ({
+						invoiceId: inserted.id,
+						...item
+					}))
+				)
+				.run();
+
+			return inserted.id;
+		});
+
+		redirect(303, `/admin/invoices/${invoiceId}/edit?notice=created`);
+	}
+};

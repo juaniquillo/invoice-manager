@@ -33,14 +33,18 @@ Then open <http://localhost:5173/login> and sign in. Routes starting with `/admi
 
 ### Admin area
 
-- `/admin` — overview with active client, issued invoice, and draft invoice counts, plus the current state of the business profile.
+- `/admin` — overview with active client, issued invoice, and draft invoice counts, links to clients and invoices, plus the current state of the business profile.
+- `/admin/invoices` — invoice list with All, Drafts, and Issued filters. Drafts show their current total and link to the editor; issued invoices are shown locked.
+- `/admin/invoices/new` and `/admin/invoices/[id]/edit` — draft editor with active client selection, multiple line items, tax (IVU) treatment, an optional balance reminder, terms, payment instructions, and notes. The totals preview updates as you type; the server recalculates and stores every amount in cents. Drafts can be permanently deleted from the edit page.
 - `/admin/clients` — searchable client list with Active, Archived, and All filters. Clients can be created, edited, archived, and restored. Archiving hides a client from the active list without breaking invoice history.
 - `/admin/clients/new` and `/admin/clients/[id]/edit` — client details form with server-side validation, inline errors, and progressive enhancement.
 - `/admin/settings` — issuer details (business name, address, contact line, tax ID line, footer name) and the invoice number prefix (defaults to `JQ`). Settings apply to new invoices; already-issued invoices keep their frozen snapshots and numbers.
 
 The admin shell is a nested layout: it renders the sidebar navigation, indicates the current page with `aria-current="page"`, and stays active across every `/admin/*` route.
 
-Clients are archived rather than permanently deleted, so existing invoices never lose their client record. Archived clients are hidden from the Active view but remain available under Archived and can be restored at any time.
+Clients are archived rather than permanently deleted, so existing invoices never lose their client record. Archived clients are hidden from the Active view but remain available under Archived and can be restored at any time. New drafts only offer active clients; an existing draft linked to a client that was later archived stays editable and keeps that client selectable.
+
+Drafts stay unnumbered and editable until they are issued. Issued invoices are read-only: their edit route redirects back to the invoice list with a locked notice, and server actions refuse to save or delete them. Amounts are calculated on the server so the browser preview is never trusted as the source of truth.
 
 ## Scripts
 
@@ -68,7 +72,9 @@ Clients are archived rather than permanently deleted, so existing invoices never
 - `scripts/create-admin.ts` creates the administrator account.
 - `admin_users` stores the email and Argon2id hash of the password; `sessions` stores only the SHA-256 hash of the session token, its expiry, and the associated administrator.
 
-Amounts are stored in **cents** (integers). Quantities are stored in **thousandths of a unit** (`1.5` is stored as `1500`). When an invoice is issued, the issuer and client details are copied onto the row as JSON snapshots so editing settings or a client later does not alter documents that have already been issued.
+Amounts are stored in **cents** (integers). Quantities are stored in **thousandths of a unit** (`1.5` is stored as `1500`). Line amounts multiply thousandths by cents and round half-up to whole cents using integer arithmetic. Tax rates are stored in **basis points** (`11.5%` is `1150`); tax is rounded half-up in the same way. A draft stores its calculated subtotal, tax, and total, a null invoice number, and null issuer/client snapshots until it is issued.
+
+When an invoice is issued, the issuer and client details are copied onto the row as JSON snapshots so editing settings or a client later does not alter documents that have already been issued.
 
 ## Authentication
 
@@ -84,18 +90,22 @@ Amounts are stored in **cents** (integers). Quantities are stored in **thousandt
 - `src/routes/+page.svelte` — provisional landing page.
 - `src/routes/login/` — sign-in form and its server action.
 - `src/routes/admin/+layout.server.ts` and `+layout.svelte` — protected admin shell, sidebar navigation, and sign-out form.
-- `src/routes/admin/+page.server.ts` and `+page.svelte` — overview with live counts and business profile status.
+- `src/routes/admin/+page.server.ts` and `+page.svelte` — overview with live counts, links, and business profile status.
+- `src/routes/admin/invoices/` — invoice list with status filters, new draft route, and draft edit/delete route.
 - `src/routes/admin/clients/` — client list/search, new client, and edit/archive/restore routes.
 - `src/routes/admin/settings/` — business settings form, validation, and upsert action.
 - `src/hooks.server.ts` — route protection and loading the session into `event.locals`.
 - `src/app.css` — design tokens and global styles.
+- `src/lib/invoices.ts` — shared invoice form types, limits, number/date parsers, cent-based calculations, and formatting helpers.
+- `src/lib/server/invoices.ts` — invoice form reading, server-side validation, client options, and database-to-form mapping.
+- `src/lib/components/InvoiceForm.svelte` — reusable draft editor with bound fields, dynamic line items, tax and balance sections, live totals preview, and validation feedback.
 - `src/lib/clients.ts` — shared client form types and length limits.
 - `src/lib/components/ClientForm.svelte` — reusable client details form with validation feedback and pending state.
 - `src/lib/server/clients.ts` — client form normalization and validation.
 - `src/lib/server/auth.ts`, `password.ts`, `email.ts` — sessions, password hashing, and email normalization.
-- `src/lib/server/settings.ts` — reads, saves, and checks the singleton business settings row.
+- `src/lib/server/settings.ts` — reads, saves, and checks the singleton business settings row and default invoice template.
 - `src/lib/server/db/` — database schema, connection, and client.
-- `drizzle/` — versioned SQL migrations.
+- `drizzle/` — versioned SQL migrations. `0003_due_date_label_default.sql` updates the English due-date default while backing up and restoring `invoice_items` around SQLite’s table rebuild.
 - `scripts/` — command-line tasks, such as initial data loading and administrator creation.
 - `data/` — local data ignored by Git.
 - `reference/HDLC-2026-001.html` — original Spanish invoice kept untouched as a visual and print reference.

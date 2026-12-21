@@ -4,6 +4,7 @@
 
 	let { data }: { data: PageData } = $props();
 
+	const invoicesHref = resolve('/admin/invoices');
 	const clientsHref = resolve('/admin/clients');
 	const settingsHref = resolve('/admin/settings');
 </script>
@@ -25,7 +26,10 @@
 	<section class="section" aria-labelledby="at-a-glance-title">
 		<div class="section-head">
 			<h2 id="at-a-glance-title">At a glance</h2>
-			<a class="section-link" href={clientsHref}>View all clients</a>
+			<div class="section-links">
+				<a class="section-link" href={invoicesHref}>View all invoices</a>
+				<a class="section-link" href={clientsHref}>View all clients</a>
+			</div>
 		</div>
 
 		<dl class="stats">
@@ -139,6 +143,13 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 8px 16px;
+	}
+
+	.section-links {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 2px 18px;
 	}
 
 	.section-link {

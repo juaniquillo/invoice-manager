@@ -51,6 +51,16 @@ export function saveBusinessSettings(values: BusinessSettings): void {
 		.run();
 }
 
+/** Uses the configured default template, or Classic when settings have not been loaded. */
+export function getDefaultInvoiceTemplate(): string {
+	const value = db
+		.select({ defaultTemplate: settings.defaultTemplate })
+		.from(settings)
+		.where(eq(settings.id, 1))
+		.get()?.defaultTemplate;
+	return value || 'classic';
+}
+
 /** Seed placeholders look like "[Your name or business name]". */
 export function isBusinessProfileReady(business: BusinessSettings): boolean {
 	const name = business.issuerName.trim();

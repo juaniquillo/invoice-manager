@@ -117,7 +117,7 @@ export const invoices = sqliteTable(
 		statusLabel: text('status_label').notNull().default(''),
 		template: text('template').notNull().default('classic'),
 		issueDate: text('issue_date').notNull(),
-		dueDateLabel: text('due_date_label').notNull().default('Al recibir'),
+		dueDateLabel: text('due_date_label').notNull().default('Due on receipt'),
 		currency: text('currency').notNull().default('USD'),
 		taxRateBps: integer('tax_rate_bps').notNull().default(0),
 		subtotalCents: integer('subtotal_cents').notNull().default(0),
