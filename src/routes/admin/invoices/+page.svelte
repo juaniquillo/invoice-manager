@@ -70,7 +70,7 @@
 		{#if invoice.status === 'draft'}
 			<span class="edit-label">Edit</span>
 		{:else}
-			<span class="locked-label">Locked</span>
+			<span class="edit-label">Download</span>
 		{/if}
 	</span>
 {/snippet}
@@ -82,7 +82,7 @@
 			<h1>Invoices</h1>
 			<p class="lede">
 				Prepare drafts, refine line items, and keep every invoice in one place. Drafts stay editable
-				and unnumbered until you issue them.
+				and unnumbered until you issue them; issued invoices are locked and ready to download.
 			</p>
 		</div>
 
@@ -134,7 +134,9 @@
 					<a class="secondary-link" href={newInvoiceHref}>New invoice</a>
 				{:else if data.status === 'issued'}
 					<p class="empty-title">No issued invoices yet.</p>
-					<p>Once you issue a draft, its number is assigned and it appears here locked.</p>
+					<p>
+						Once you issue a draft, its number is assigned and it appears here ready to download.
+					</p>
 					<a class="secondary-link" href={resolve('/admin/invoices?status=draft')}> View drafts </a>
 				{:else}
 					<p class="empty-title">No invoices yet.</p>
@@ -145,19 +147,14 @@
 		{:else}
 			<ul class="invoice-list" role="list">
 				{#each data.invoices as invoice (invoice.id)}
+					{@const rowHref =
+						invoice.status === 'draft'
+							? resolve('/admin/invoices/[id]/edit', { id: String(invoice.id) })
+							: resolve('/admin/invoices/[id]', { id: String(invoice.id) })}
 					<li>
-						{#if invoice.status === 'draft'}
-							<a
-								class="invoice-row"
-								href={resolve('/admin/invoices/[id]/edit', { id: String(invoice.id) })}
-							>
-								{@render invoiceRow(invoice)}
-							</a>
-						{:else}
-							<div class="invoice-row issued-row">
-								{@render invoiceRow(invoice)}
-							</div>
-						{/if}
+						<a class="invoice-row" class:issued-row={invoice.status === 'issued'} href={rowHref}>
+							{@render invoiceRow(invoice)}
+						</a>
 					</li>
 				{/each}
 			</ul>
@@ -453,13 +450,6 @@
 		font-weight: 600;
 		text-decoration: underline;
 		text-underline-offset: 3px;
-		white-space: nowrap;
-	}
-
-	.locked-label {
-		color: var(--muted);
-		font-size: 12px;
-		font-weight: 600;
 		white-space: nowrap;
 	}
 

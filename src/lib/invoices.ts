@@ -76,6 +76,50 @@ export interface InvoiceClientOption {
 	archived: boolean;
 }
 
+export interface InvoiceDocumentIssuer {
+	name: string;
+	address: string;
+	contact: string;
+	taxId: string;
+	footerName: string;
+}
+
+export interface InvoiceDocumentClient {
+	name: string;
+	company: string;
+	address: string;
+	email: string;
+}
+
+export interface InvoiceDocumentItem {
+	title: string;
+	description: string;
+	quantityMilli: number;
+	unitPriceCents: number;
+	amountCents: number;
+}
+
+/** Frozen values needed to render an issued invoice, independent of live settings or clients. */
+export interface InvoiceDocumentData {
+	number: string;
+	statusLabel: string;
+	issueDate: string;
+	dueDateLabel: string;
+	currency: string;
+	taxRateBps: number;
+	subtotalCents: number;
+	taxCents: number;
+	totalCents: number;
+	balanceLabel: string | null;
+	balanceCents: number | null;
+	terms: string;
+	paymentInstructions: string;
+	notes: string;
+	issuer: InvoiceDocumentIssuer;
+	client: InvoiceDocumentClient;
+	items: InvoiceDocumentItem[];
+}
+
 const moneyFormatters = new Map<string, Intl.NumberFormat>();
 
 /** Formats integer cents with their currency code, for example "USD 2,000.00". */
@@ -227,6 +271,20 @@ export function formatIsoDate(value: string): string {
 	if (!isValidIsoDate(value)) return value;
 	const [year, month, day] = value.split('-').map(Number);
 	return dateFormatter.format(new Date(Date.UTC(year, month - 1, day)));
+}
+
+const longDateFormatter = new Intl.DateTimeFormat('en-US', {
+	month: 'long',
+	day: 'numeric',
+	year: 'numeric',
+	timeZone: 'UTC'
+});
+
+/** Formats a YYYY-MM-DD date for documents, for example "December 9, 2026". */
+export function formatLongIsoDate(value: string): string {
+	if (!isValidIsoDate(value)) return value;
+	const [year, month, day] = value.split('-').map(Number);
+	return longDateFormatter.format(new Date(Date.UTC(year, month - 1, day)));
 }
 
 /** Returns today's local calendar date as YYYY-MM-DD. */

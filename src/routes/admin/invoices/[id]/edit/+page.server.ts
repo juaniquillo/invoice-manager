@@ -29,7 +29,7 @@ export const load: PageServerLoad = ({ params, url }) => {
 		error(404, 'Invoice not found.');
 	}
 	if (invoice.status !== 'draft') {
-		redirect(303, '/admin/invoices?notice=locked');
+		redirect(303, `/admin/invoices/${id}?notice=locked`);
 	}
 
 	const items = db
@@ -76,7 +76,7 @@ export const actions: Actions = {
 			error(404, 'Invoice not found.');
 		}
 		if (existing.status !== 'draft') {
-			redirect(303, '/admin/invoices?notice=locked');
+			redirect(303, `/admin/invoices/${id}?notice=locked`);
 		}
 
 		const clients = getClientOptions(existing.clientId);
@@ -139,7 +139,7 @@ export const actions: Actions = {
 		});
 
 		if (!written) {
-			redirect(303, '/admin/invoices?notice=locked');
+			redirect(303, `/admin/invoices/${id}?notice=locked`);
 		}
 
 		return {
@@ -175,7 +175,7 @@ export const actions: Actions = {
 			error(404, 'Invoice not found.');
 		}
 		if (result === 'locked') {
-			redirect(303, '/admin/invoices?notice=locked');
+			redirect(303, `/admin/invoices/${id}?notice=locked`);
 		}
 
 		redirect(303, '/admin/invoices?notice=deleted');
