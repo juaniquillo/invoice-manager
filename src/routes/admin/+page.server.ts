@@ -28,12 +28,12 @@ export const load: PageServerLoad = () => {
 };
 
 export const actions: Actions = {
-	logout: ({ cookies, locals }) => {
+	logout: ({ cookies, locals, url }) => {
 		if (locals.session) {
 			invalidateSession(locals.session.id);
 		}
 
-		clearSessionCookie(cookies);
+		clearSessionCookie(cookies, url.protocol === 'https:');
 		redirect(303, '/login');
 	}
 };

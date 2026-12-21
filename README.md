@@ -62,18 +62,83 @@ Drafts stay unnumbered and editable until they are issued. Issued invoices are r
 
 ## Scripts
 
-| Command                | What it does                                                 |
-| ---------------------- | ------------------------------------------------------------ |
-| `npm run dev`          | Starts the development server on port 5173.                  |
-| `npm run check`        | Runs TypeScript and Svelte diagnostics.                      |
-| `npm run lint`         | Checks formatting with Prettier and runs ESLint.             |
-| `npm run format`       | Formats the project files.                                   |
-| `npm run build`        | Builds the production server with `adapter-node`.            |
-| `npm run db:generate`  | Generates a SQL migration from schema changes.               |
-| `npm run db:migrate`   | Applies pending migrations to the database.                  |
-| `npm run db:seed`      | Loads the sample data if it is not already present.          |
-| `npm run db:setup`     | Runs `db:migrate` followed by `db:seed`.                     |
-| `npm run admin:create` | Creates the single administrator account (email + password). |
+| Command                | What it does                                                        |
+| ---------------------- | ------------------------------------------------------------------- |
+| `npm run dev`          | Starts the development server on port 5173.                         |
+| `npm run dev:lan`      | Starts the dev server on all interfaces for quick phone testing.    |
+| `npm run build`        | Builds the production server with `adapter-node`.                   |
+| `npm run start`        | Runs the production build on `127.0.0.1:3000`.                      |
+| `npm run start:lan`    | Runs the production build on the LAN with automatic `ORIGIN` setup. |
+| `npm run preview`      | Previews the Vite build.                                            |
+| `npm run check`        | Runs TypeScript and Svelte diagnostics.                             |
+| `npm run lint`         | Checks formatting with Prettier and runs ESLint.                    |
+| `npm run format`       | Formats the project files.                                          |
+| `npm run db:generate`  | Generates a SQL migration from schema changes.                      |
+| `npm run db:migrate`   | Applies pending migrations to the database.                         |
+| `npm run db:seed`      | Loads the sample data if it is not already present.                 |
+| `npm run db:setup`     | Runs `db:migrate` followed by `db:seed`.                            |
+| `npm run db:backup`    | Creates a verified, WAL-safe SQLite backup.                         |
+| `npm run db:restore`   | Restores a backup after validation and a safety backup.             |
+| `npm run admin:create` | Creates the single administrator account (email + password).        |
+
+## Local production and phone access
+
+Build once, then run the production server:
+
+```sh
+npm run build
+npm run start
+```
+
+`npm run start` binds to `127.0.0.1:3000` and uses `ORIGIN=http://localhost:3000`.
+
+For phone or LAN access on a trusted network:
+
+```sh
+npm run start:lan
+```
+
+This binds `0.0.0.0`, detects the preferred private LAN IPv4 address (preferring Wi-Fi/Ethernet over virtual adapters), sets `ORIGIN=http://<lan-ip>:3000`, and prints the local and network URLs to open on your phone.
+
+Override defaults when needed:
+
+```sh
+npm run start:lan -- --port 3100
+npm run start:lan -- --origin http://192.168.0.12:3100
+```
+
+Flags take precedence over `HOST`, `PORT`, and `ORIGIN` environment variables. The production server requires `build/`, so run `npm run build` after code changes. Stop it with `Ctrl+C`.
+
+- The server is served over plain HTTP in LAN mode. Use it only on a trusted private network; do not expose it to the internet without HTTPS and access controls.
+- If Windows Firewall blocks the phone, allow Node.js on **Private** networks and make sure the Wi-Fi profile is not set to Public.
+- To start LAN mode automatically at Windows sign-in, create a **Task Scheduler** task with:
+  - Program: `node`
+  - Arguments: `scripts/start-server.mjs --lan`
+  - Start in: your project folder
+  - Run only when the user is logged on
+
+## Backups and restore
+
+Create a backup at any time (the server can stay running):
+
+```sh
+npm run db:backup
+```
+
+Backups use SQLite’s online backup API, so WAL-mode writes are captured safely, and each copy is checked with `PRAGMA integrity_check`. By default they are written beside the database in `data/backups/invoices-YYYYMMDD-HHMMSS.sqlite`; set `BACKUP_DIR` to use another folder. Backups are ignored by Git because `/data/*` is ignored.
+
+Restore a backup:
+
+```sh
+npm run db:restore -- data/backups/invoices-20261221-153045.sqlite
+```
+
+- **Stop the server first** before restoring.
+- The script validates the backup file with `integrity_check`, `foreign_key_check`, and required-table checks.
+- It asks for confirmation; add `--yes` for non-interactive use.
+- Before replacing the current database, it creates a `pre-restore-YYYYMMDD-HHMMSS.sqlite` safety backup.
+- After copying the backup into place, it removes stale `-wal` / `-shm` files and verifies the restored database.
+- Backups are not encrypted. Protect the `data` folder and any copies you move elsewhere.
 
 ## Database
 
@@ -94,7 +159,7 @@ When an invoice is issued, the issuer and client details are copied onto the row
 
 - Passwords are protected with **Argon2id**. Only the hash is stored in SQLite.
 - Signing in generates a random 32-byte token. The `admin_session` cookie carries the token; the database keeps only its SHA-256 hash. Sessions expire after 30 days.
-- The cookie is `HttpOnly` and `SameSite=Lax`. SvelteKit adds `Secure` automatically in production, except over `http://localhost`.
+- The cookie is `HttpOnly` and `SameSite=Lax`. `Secure` is set only when the request origin uses HTTPS, so LAN access over plain HTTP still keeps a login session while HTTPS deployments use Secure cookies.
 - `src/hooks.server.ts` validates the cookie on each request, populates `event.locals.admin` and `event.locals.session`, redirects to `/login` when `/admin` is accessed without a session, and clears invalid cookies.
 - The **Sign out** button deletes the session from the database and clears the cookie.
 
@@ -130,8 +195,8 @@ When an invoice is issued, the issuer and client details are copied onto the row
 - `src/lib/server/settings.ts` — reads, saves, and checks the singleton business settings row and default invoice template.
 - `src/lib/server/db/` — database schema, connection, and client.
 - `drizzle/` — versioned SQL migrations. `0003_due_date_label_default.sql` updates the English due-date default while backing up and restoring `invoice_items` around SQLite’s table rebuild.
-- `scripts/` — command-line tasks, such as initial data loading and administrator creation.
-- `data/` — local data ignored by Git.
+- `scripts/` — command-line tasks: `seed.ts`, `create-admin.ts`, `backup.ts`, `restore.ts`, `backup-utils.ts`, and `start-server.mjs`.
+- `data/` — local data ignored by Git, including `data/backups/`.
 - `reference/HDLC-2026-001.html` — original Spanish invoice kept untouched as a visual and print reference.
 - `static/` — public files.
 - `vite.config.ts` — SvelteKit and Node adapter configuration.

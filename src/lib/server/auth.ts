@@ -78,17 +78,23 @@ export function invalidateSession(sessionId: number): void {
 	db.delete(sessions).where(eq(sessions.id, sessionId)).run();
 }
 
-export function setSessionCookie(cookies: Cookies, token: string, expiresAt: Date): void {
-	// SvelteKit defaults to httpOnly, sameSite 'lax', and secure (except in
-	// development or over http://localhost), plus path '/'.
+export function setSessionCookie(
+	cookies: Cookies,
+	token: string,
+	expiresAt: Date,
+	secure: boolean
+): void {
+	// Pass secure explicitly from the request protocol so LAN access over
+	// plain HTTP works while HTTPS deployments keep Secure cookies.
 	cookies.set(SESSION_COOKIE_NAME, token, {
 		path: '/',
 		httpOnly: true,
 		sameSite: 'lax',
+		secure,
 		expires: expiresAt
 	});
 }
 
-export function clearSessionCookie(cookies: Cookies): void {
-	cookies.delete(SESSION_COOKIE_NAME, { path: '/' });
+export function clearSessionCookie(cookies: Cookies, secure: boolean): void {
+	cookies.delete(SESSION_COOKIE_NAME, { path: '/', secure });
 }
