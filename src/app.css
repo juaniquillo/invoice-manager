@@ -42,7 +42,7 @@ body {
 
 ::selection {
 	color: var(--navy);
-	background: var(--gold-soft);
+	background: #f0d58a;
 }
 
 :where(a, button, input, select, textarea):focus-visible {
