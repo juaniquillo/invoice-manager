@@ -35,12 +35,24 @@ Then open <http://localhost:5173/login> and sign in. Routes starting with `/admi
 
 - `/admin` — overview with active client, issued invoice, and draft invoice counts, links to clients and invoices, plus the current state of the business profile.
 - `/admin/invoices` — invoice list with All, Drafts, and Issued filters. Drafts show their current total and link to the editor; issued invoices link to their locked preview and download page.
-- `/admin/invoices/new` and `/admin/invoices/[id]/edit` — draft editor with active client selection, multiple line items, tax (IVU) treatment, an optional balance reminder, terms, payment instructions, and notes. The totals preview updates as you type; the server recalculates and stores every amount in cents. Drafts can be permanently deleted from the edit page.
+- `/admin/invoices/new` and `/admin/invoices/[id]/edit` — draft editor with active client selection, a visual invoice template picker with preview cards, multiple line items, tax (IVU) treatment, an optional balance reminder, terms, payment instructions, and notes. The totals preview updates as you type; the server recalculates and stores every amount in cents. Drafts can switch templates and be permanently deleted from the edit page until they are issued.
 - **Issuing a draft:** the edit page includes an **Issue and lock invoice** card. It is disabled while the business profile still uses placeholder issuer details, with a link to Settings; the server action enforces the same check. Issuing assigns the next `{prefix}-{YYYY}-{NNN}` number, recalculates totals from the stored line items, freezes issuer/client snapshots, and locks the draft. Issued invoices keep their stored template, and their line items, text, and dates can no longer be changed.
-- `/admin/invoices/[id]` — read-only Classic preview for an issued invoice. **Download PDF** opens the browser print dialog, where saving as PDF keeps the original layout without adding another PDF library to the app. The page renders the frozen issuer/client snapshots and stored line items, so later settings or client edits never change an issued copy.
+- `/admin/invoices/[id]` — read-only preview for an issued invoice, rendered with that invoice’s stored template. **Download PDF** opens the browser print dialog, where saving as PDF keeps the original layout without adding another PDF library to the app. The page renders the frozen issuer/client snapshots and stored line items, so later settings, client, or default-template edits never change an issued copy.
 - `/admin/clients` — searchable client list with Active, Archived, and All filters. Clients can be created, edited, archived, and restored. Archiving hides a client from the active list without breaking invoice history.
 - `/admin/clients/new` and `/admin/clients/[id]/edit` — client details form with server-side validation, inline errors, and progressive enhancement.
-- `/admin/settings` — issuer details (business name, address, contact line, tax ID line, footer name) and the invoice number prefix (defaults to `JQ`). Settings apply to new invoices; already-issued invoices keep their frozen snapshots and numbers.
+- `/admin/settings` — issuer details (business name, address, contact line, tax ID line, footer name), the invoice number prefix (defaults to `JQ`), and the default invoice template (defaults to `Classic`). Settings apply to new drafts; drafts can override the template, and already-issued invoices keep their frozen snapshots, numbers, and templates.
+
+### Invoice templates
+
+Five templates are available: **Classic**, **Minimal**, **Editorial**, **Studio**, and **Ledger**. They share the same invoice data and print-to-PDF workflow while changing typography, layout, and color treatment.
+
+- **Classic** — navy and gold with a formal serif headline and balanced details.
+- **Minimal** — clean monochrome layout with generous whitespace and fine rules.
+- **Editorial** — magazine-style serif typography with a bold headline and warm accents.
+- **Studio** — bold modern color header with rounded cards and soft teal accents.
+- **Ledger** — compact accounting-style grid with ruled cells and tabular numbers.
+
+New drafts start with the default template from Settings. Both Settings and the draft editor use visual radio cards with miniature previews of each design. Each draft stores its own template, can switch before issue, and locks that choice when issued. Issued previews render the stored template, so changing the default later never alters an existing invoice. The required print labels remain in English in every template.
 
 The admin shell is a nested layout: it renders the sidebar navigation, indicates the current page with `aria-current="page"`, and stays active across every `/admin/*` route.
 
@@ -98,11 +110,19 @@ When an invoice is issued, the issuer and client details are copied onto the row
 - `src/routes/admin/settings/` — business settings form, validation, and upsert action.
 - `src/hooks.server.ts` — route protection and loading the session into `event.locals`.
 - `src/app.css` — design tokens and global styles.
-- `src/lib/invoices.ts` — shared invoice form types, limits, number/date parsers, invoice-number helpers, cent-based calculations, and formatting helpers.
+- `src/lib/invoices.ts` — shared invoice form types, limits, template metadata, number/date parsers, invoice-number helpers, cent-based calculations, and formatting helpers.
 - `src/lib/server/invoices.ts` — invoice form reading, server-side validation, client options, and database-to-form mapping.
 - `src/lib/server/issuing.ts` — transactional draft issuing, profile readiness gate, number allocation, total recalculation, and issuer/client snapshot freezing.
 - `src/lib/components/InvoiceForm.svelte` — reusable draft editor with bound fields, dynamic line items, tax and balance sections, live totals preview, and validation feedback.
-- `src/lib/components/ClassicInvoice.svelte` — frozen-data Classic invoice layout with English print labels, Letter print styles, and a browser-print-friendly design based on the reference invoice.
+- `src/lib/components/TemplatePicker.svelte` — accessible radio-card picker with mini template previews, descriptions, selected state, and responsive layout.
+- `src/lib/components/TemplatePreview.svelte` — lightweight CSS schematic previews for the five template designs.
+- `src/lib/components/InvoiceDocument.svelte` — chooses the issued invoice template from the saved template ID, with Classic as the safe fallback.
+- `src/lib/components/ClassicInvoice.svelte` — navy/gold Classic layout with serif headline, pill status, and balanced two-column summary.
+- `src/lib/components/MinimalInvoice.svelte` — monochrome, airy Minimal layout with fine rules and understated typography.
+- `src/lib/components/EditorialInvoice.svelte` — magazine-inspired Editorial layout with a large serif masthead, warm paper, and rust accents.
+- `src/lib/components/StudioInvoice.svelte` — bold Studio layout with a dark teal color block header, rounded info cards, and mint accents.
+- `src/lib/components/LedgerInvoice.svelte` — compact Ledger layout with ruled accounting cells, tabular monospace numbers, and a dark totals row.
+- All template components render the same frozen `InvoiceDocumentData`, include English labels, responsive previews, and Letter print styles.
 - `src/lib/clients.ts` — shared client form types and length limits.
 - `src/lib/components/ClientForm.svelte` — reusable client details form with validation feedback and pending state.
 - `src/lib/server/clients.ts` — client form normalization and validation.

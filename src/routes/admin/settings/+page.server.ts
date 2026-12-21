@@ -1,5 +1,10 @@
 import { fail } from '@sveltejs/kit';
 import {
+	DEFAULT_INVOICE_TEMPLATE,
+	isInvoiceTemplateId,
+	type InvoiceTemplateId
+} from '../../../lib/invoices';
+import {
 	getBusinessSettings,
 	saveBusinessSettings,
 	type BusinessSettings
@@ -14,7 +19,17 @@ const LIMITS = {
 	issuerFooterName: 120
 } as const;
 
-type FieldErrors = Partial<Record<keyof BusinessSettings, string>>;
+interface SettingsFormValues {
+	issuerName: string;
+	issuerAddress: string;
+	issuerContact: string;
+	issuerTaxId: string;
+	issuerFooterName: string;
+	invoicePrefix: string;
+	defaultTemplate: string;
+}
+
+type FieldErrors = Partial<Record<keyof SettingsFormValues, string>>;
 
 function readString(formData: FormData, key: string): string {
 	const value = formData.get(key);
@@ -37,13 +52,14 @@ export const actions: Actions = {
 	default: async ({ request }) => {
 		const formData = await request.formData();
 
-		const values: BusinessSettings = {
+		const values: SettingsFormValues = {
 			issuerName: singleLine(readString(formData, 'issuerName')),
 			issuerAddress: multiline(readString(formData, 'issuerAddress')),
 			issuerContact: singleLine(readString(formData, 'issuerContact')),
 			issuerTaxId: singleLine(readString(formData, 'issuerTaxId')),
 			issuerFooterName: singleLine(readString(formData, 'issuerFooterName')),
-			invoicePrefix: singleLine(readString(formData, 'invoicePrefix')).toUpperCase()
+			invoicePrefix: singleLine(readString(formData, 'invoicePrefix')).toUpperCase(),
+			defaultTemplate: singleLine(readString(formData, 'defaultTemplate'))
 		};
 
 		const errors: FieldErrors = {};
@@ -74,6 +90,10 @@ export const actions: Actions = {
 			errors.invoicePrefix = 'Use 2–10 letters or digits, with no spaces or hyphens.';
 		}
 
+		if (!isInvoiceTemplateId(values.defaultTemplate)) {
+			errors.defaultTemplate = 'Choose a valid invoice template.';
+		}
+
 		if (Object.keys(errors).length > 0) {
 			return fail(400, {
 				values,
@@ -83,7 +103,11 @@ export const actions: Actions = {
 			});
 		}
 
-		saveBusinessSettings(values);
+		const defaultTemplate: InvoiceTemplateId = isInvoiceTemplateId(values.defaultTemplate)
+			? values.defaultTemplate
+			: DEFAULT_INVOICE_TEMPLATE;
+		const settingsToSave: BusinessSettings = { ...values, defaultTemplate };
+		saveBusinessSettings(settingsToSave);
 
 		return {
 			values,

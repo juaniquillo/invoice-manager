@@ -1,6 +1,7 @@
 import { asc, eq, isNull, or, sql } from 'drizzle-orm';
 import {
 	DEFAULT_DUE_DATE_LABEL,
+	DEFAULT_INVOICE_TEMPLATE,
 	INVOICE_LIMITS,
 	MAX_TOTAL_CENTS,
 	calculateLineAmountCents,
@@ -10,6 +11,7 @@ import {
 	formatQuantityMilli,
 	formatTaxRateBps,
 	getTodayIsoDate,
+	isInvoiceTemplateId,
 	isValidIsoDate,
 	parsePriceCents,
 	parseQuantityMilli,
@@ -18,7 +20,8 @@ import {
 	type InvoiceFormErrors,
 	type InvoiceFormValues,
 	type InvoiceItemFormErrors,
-	type InvoiceItemFormValues
+	type InvoiceItemFormValues,
+	type InvoiceTemplateId
 } from '../invoices';
 import { db } from './db/index';
 import { clients, type Invoice, type InvoiceItem } from './db/schema';
@@ -34,6 +37,7 @@ export interface PreparedInvoiceItem {
 
 export interface ValidatedInvoiceData {
 	clientId: number;
+	template: InvoiceTemplateId;
 	statusLabel: string;
 	issueDate: string;
 	dueDateLabel: string;
@@ -95,6 +99,7 @@ export function readInvoiceForm(formData: FormData): InvoiceFormValues {
 
 	return {
 		clientId: singleLine(readString(formData, 'clientId')),
+		template: singleLine(readString(formData, 'template')),
 		statusLabel: singleLine(readString(formData, 'statusLabel')),
 		issueDate: singleLine(readString(formData, 'issueDate')),
 		dueDateLabel: singleLine(readString(formData, 'dueDateLabel')),
@@ -133,9 +138,12 @@ export function getClientOptions(currentClientId?: number): InvoiceClientOption[
 	}));
 }
 
-export function createEmptyInvoiceFormValues(): InvoiceFormValues {
+export function createEmptyInvoiceFormValues(
+	template: InvoiceTemplateId = DEFAULT_INVOICE_TEMPLATE
+): InvoiceFormValues {
 	return {
 		clientId: '',
+		template,
 		statusLabel: '',
 		issueDate: getTodayIsoDate(),
 		dueDateLabel: DEFAULT_DUE_DATE_LABEL,
@@ -155,6 +163,7 @@ export function toInvoiceFormValues(
 	invoice: Pick<
 		Invoice,
 		| 'clientId'
+		| 'template'
 		| 'statusLabel'
 		| 'issueDate'
 		| 'dueDateLabel'
@@ -172,6 +181,7 @@ export function toInvoiceFormValues(
 
 	return {
 		clientId: String(invoice.clientId),
+		template: isInvoiceTemplateId(invoice.template) ? invoice.template : DEFAULT_INVOICE_TEMPLATE,
 		statusLabel: invoice.statusLabel,
 		issueDate: invoice.issueDate,
 		dueDateLabel: invoice.dueDateLabel,
@@ -211,6 +221,13 @@ export function validateInvoiceForm(
 		} else {
 			parsedClientId = clientId;
 		}
+	}
+
+	let parsedTemplate: InvoiceTemplateId | null = null;
+	if (!isInvoiceTemplateId(values.template)) {
+		errors.template = 'Choose a valid invoice template.';
+	} else {
+		parsedTemplate = values.template;
 	}
 
 	if (values.statusLabel.length > INVOICE_LIMITS.statusLabel) {
@@ -381,6 +398,7 @@ export function validateInvoiceForm(
 	if (
 		Object.keys(errors).length > 0 ||
 		parsedClientId === null ||
+		parsedTemplate === null ||
 		subtotalCents === null ||
 		taxCents === null ||
 		totalCents === null
@@ -392,6 +410,7 @@ export function validateInvoiceForm(
 		errors,
 		data: {
 			clientId: parsedClientId,
+			template: parsedTemplate,
 			statusLabel: values.statusLabel,
 			issueDate: values.issueDate,
 			dueDateLabel: values.dueDateLabel,

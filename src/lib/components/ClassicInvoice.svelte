@@ -23,7 +23,7 @@
 	);
 </script>
 
-<article class="sheet" aria-label={`Invoice ${invoice.number}`}>
+<article class="sheet" data-template="classic" aria-label={`Invoice ${invoice.number}`}>
 	<header class="top">
 		<div class="brand">
 			<div class="brand-mark" aria-hidden="true">{brandInitial}</div>

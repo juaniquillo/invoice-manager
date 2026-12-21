@@ -1,5 +1,45 @@
 export const DEFAULT_DUE_DATE_LABEL = 'Due on receipt';
 
+export const INVOICE_TEMPLATES = [
+	{
+		id: 'classic',
+		name: 'Classic',
+		description: 'Navy and gold with a formal serif headline and balanced details.'
+	},
+	{
+		id: 'minimal',
+		name: 'Minimal',
+		description: 'A clean monochrome layout with generous whitespace and fine rules.'
+	},
+	{
+		id: 'editorial',
+		name: 'Editorial',
+		description: 'Magazine-style serif typography with a bold headline and warm accents.'
+	},
+	{
+		id: 'studio',
+		name: 'Studio',
+		description: 'A bold modern color header with rounded cards and soft teal accents.'
+	},
+	{
+		id: 'ledger',
+		name: 'Ledger',
+		description: 'A compact accounting-style grid with ruled cells and tabular numbers.'
+	}
+] as const;
+
+export type InvoiceTemplateId = (typeof INVOICE_TEMPLATES)[number]['id'];
+
+export const DEFAULT_INVOICE_TEMPLATE: InvoiceTemplateId = 'classic';
+
+export function isInvoiceTemplateId(value: string): value is InvoiceTemplateId {
+	return INVOICE_TEMPLATES.some((template) => template.id === value);
+}
+
+export function getInvoiceTemplateMeta(id: string): (typeof INVOICE_TEMPLATES)[number] {
+	return INVOICE_TEMPLATES.find((template) => template.id === id) ?? INVOICE_TEMPLATES[0];
+}
+
 export const INVOICE_LIMITS = {
 	statusLabel: 80,
 	dueDateLabel: 120,
@@ -33,6 +73,7 @@ export interface InvoiceItemFormValues {
 
 export interface InvoiceFormValues {
 	clientId: string;
+	template: string;
 	statusLabel: string;
 	issueDate: string;
 	dueDateLabel: string;
@@ -56,6 +97,7 @@ export interface InvoiceItemFormErrors {
 
 export interface InvoiceFormErrors {
 	clientId?: string;
+	template?: string;
 	statusLabel?: string;
 	issueDate?: string;
 	dueDateLabel?: string;
@@ -101,6 +143,7 @@ export interface InvoiceDocumentItem {
 
 /** Frozen values needed to render an issued invoice, independent of live settings or clients. */
 export interface InvoiceDocumentData {
+	template: InvoiceTemplateId;
 	number: string;
 	statusLabel: string;
 	issueDate: string;

@@ -7,12 +7,13 @@ import {
 	readInvoiceForm,
 	validateInvoiceForm
 } from '../../../../lib/server/invoices';
-import { getDefaultInvoiceTemplate } from '../../../../lib/server/settings';
+import { getBusinessSettings } from '../../../../lib/server/settings';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = () => {
+	const business = getBusinessSettings();
 	return {
-		values: createEmptyInvoiceFormValues(),
+		values: createEmptyInvoiceFormValues(business.defaultTemplate),
 		clients: getClientOptions()
 	};
 };
@@ -36,7 +37,6 @@ export const actions: Actions = {
 		}
 
 		const now = new Date();
-		const template = getDefaultInvoiceTemplate();
 
 		const invoiceId = db.transaction((tx) => {
 			const inserted = tx
@@ -46,7 +46,7 @@ export const actions: Actions = {
 					number: null,
 					status: 'draft',
 					statusLabel: data.statusLabel,
-					template,
+					template: data.template,
 					issueDate: data.issueDate,
 					dueDateLabel: data.dueDateLabel,
 					currency: 'USD',

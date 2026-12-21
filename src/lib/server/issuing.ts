@@ -1,8 +1,10 @@
 import { and, eq, like } from 'drizzle-orm';
 import {
+	DEFAULT_INVOICE_TEMPLATE,
 	MAX_TOTAL_CENTS,
 	calculateTaxCents,
 	getInvoiceIssueYear,
+	isInvoiceTemplateId,
 	isValidIsoDate,
 	nextInvoiceNumber
 } from '../invoices';
@@ -51,12 +53,20 @@ export function issueInvoice(invoiceId: number): IssueInvoiceResult {
 					issuerContact: settings.issuerContact,
 					issuerTaxId: settings.issuerTaxId,
 					issuerFooterName: settings.issuerFooterName,
-					invoicePrefix: settings.invoicePrefix
+					invoicePrefix: settings.invoicePrefix,
+					defaultTemplate: settings.defaultTemplate
 				})
 				.from(settings)
 				.where(eq(settings.id, 1))
 				.get();
-			const business: BusinessSettings = settingsRow ?? { ...DEFAULT_BUSINESS_SETTINGS };
+			const business: BusinessSettings = settingsRow
+				? {
+						...settingsRow,
+						defaultTemplate: isInvoiceTemplateId(settingsRow.defaultTemplate)
+							? settingsRow.defaultTemplate
+							: DEFAULT_INVOICE_TEMPLATE
+					}
+				: { ...DEFAULT_BUSINESS_SETTINGS };
 			if (!isBusinessProfileReady(business)) {
 				return { status: 'profile-incomplete' };
 			}

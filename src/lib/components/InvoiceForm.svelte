@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import { tick, untrack } from 'svelte';
+	import TemplatePicker from './TemplatePicker.svelte';
 	import {
 		INVOICE_LIMITS,
 		MAX_TOTAL_CENTS,
@@ -315,6 +316,22 @@
 				<span class="field-label">Currency</span>
 				<p class="fixed-value">USD</p>
 				<p class="hint">All amounts on this invoice are in US dollars.</p>
+			</div>
+
+			<div class="field field-wide">
+				<span class="field-label" id="template-label">Invoice template</span>
+				<p class="hint" id="template-hint">
+					Changes the layout and typography. You can switch templates until this invoice is issued.
+				</p>
+				<TemplatePicker
+					name="template"
+					value={values.template}
+					labelledby="template-label"
+					describedby={errors.template ? 'template-hint template-error' : 'template-hint'}
+				/>
+				{#if errors.template}
+					<p class="field-error" id="template-error">{errors.template}</p>
+				{/if}
 			</div>
 		</div>
 	</fieldset>

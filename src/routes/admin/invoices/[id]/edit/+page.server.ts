@@ -127,6 +127,7 @@ export const actions: Actions = {
 			tx.update(invoices)
 				.set({
 					clientId: data.clientId,
+					template: data.template,
 					statusLabel: data.statusLabel,
 					issueDate: data.issueDate,
 					dueDateLabel: data.dueDateLabel,

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import ClassicInvoice from '#lib/components/ClassicInvoice.svelte';
+	import InvoiceDocument from '#lib/components/InvoiceDocument.svelte';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -59,7 +59,7 @@
 		</p>
 	{/if}
 
-	<ClassicInvoice invoice={data.document} />
+	<InvoiceDocument invoice={data.document} />
 </div>
 
 <style>

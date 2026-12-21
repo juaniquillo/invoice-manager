@@ -1,6 +1,10 @@
 import { asc, eq } from 'drizzle-orm';
 import { error, redirect } from '@sveltejs/kit';
-import type { InvoiceDocumentData } from '../../../../lib/invoices';
+import {
+	DEFAULT_INVOICE_TEMPLATE,
+	isInvoiceTemplateId,
+	type InvoiceDocumentData
+} from '../../../../lib/invoices';
 import { db } from '../../../../lib/server/db/index';
 import { invoiceItems, invoices } from '../../../../lib/server/db/schema';
 import type { PageServerLoad } from './$types';
@@ -55,6 +59,7 @@ export const load: PageServerLoad = ({ params, url }) => {
 		.all();
 
 	const document: InvoiceDocumentData = {
+		template: isInvoiceTemplateId(invoice.template) ? invoice.template : DEFAULT_INVOICE_TEMPLATE,
 		number: invoice.number ?? 'Unnumbered',
 		statusLabel: invoice.statusLabel,
 		issueDate: invoice.issueDate,
