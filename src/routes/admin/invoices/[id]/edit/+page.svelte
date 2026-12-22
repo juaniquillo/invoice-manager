@@ -10,6 +10,7 @@
 	const emptyErrors: InvoiceFormErrors = {};
 	const values = $derived(form?.values ?? data.values);
 	const errors = $derived(form?.errors ?? emptyErrors);
+	const invoicesHref = resolve('/admin/invoices');
 	const settingsHref = resolve('/admin/settings');
 
 	let issueConfirmOpen = $state(false);
@@ -28,15 +29,18 @@
 
 <div class="page">
 	<header class="page-head">
-		<p class="kicker">Invoices</p>
-		<div class="title-row">
-			<h1 id="invoice-form-title">Edit draft</h1>
-			<span class="status-badge">Draft</span>
+		<div>
+			<p class="kicker">Invoices</p>
+			<div class="title-row">
+				<h1 id="invoice-form-title">Edit draft</h1>
+				<span class="status-badge">Draft</span>
+			</div>
+			<p class="lede">
+				Editing the draft for <strong>{data.invoice.clientName}</strong>. Drafts stay unnumbered and
+				editable until you issue them.
+			</p>
 		</div>
-		<p class="lede">
-			Editing the draft for <strong>{data.invoice.clientName}</strong>. Drafts stay unnumbered and
-			editable until you issue them.
-		</p>
+		<a class="back-link" href={invoicesHref}>Back to invoices</a>
 	</header>
 
 	{#if data.notice && !form?.success}
@@ -128,7 +132,27 @@
 	}
 
 	.page-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: 18px 24px;
+	}
+
+	.page-head > div {
 		max-width: 46rem;
+	}
+
+	.back-link {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		padding: 4px 2px;
+		color: var(--navy-soft);
+		font-size: 13px;
+		font-weight: 600;
+		text-decoration: underline;
+		text-underline-offset: 3px;
 	}
 
 	.kicker {

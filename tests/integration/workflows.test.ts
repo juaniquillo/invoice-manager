@@ -21,6 +21,12 @@ function isChecked(html: string, name: string, value: string): boolean {
 	return Boolean(input && /\bchecked\b/.test(input));
 }
 
+function backLinkPath(html: string, pageUrl: string): string | null {
+	const tag = html.match(/<a\b[^>]*class="back-link[^"]*"[^>]*>/)?.[0];
+	const href = tag?.match(/href="([^"]*)"/)?.[1];
+	return href ? new URL(href, pageUrl).pathname : null;
+}
+
 type DatabaseConnection = InstanceType<typeof Database>;
 
 function invoiceRow(db: DatabaseConnection, id: number) {
@@ -305,6 +311,8 @@ test('draft editor: validation, calculations, template picker, saving, and delet
 			assert.equal(response.status, 200);
 			assert.equal(isChecked(response.text, 'template', 'minimal'), true);
 			assert.match(response.text, /You can switch templates until this invoice is issued\./);
+			assert.equal(backLinkPath(response.text, `${baseUrl}/admin/invoices/new`), '/admin/invoices');
+			assert.match(response.text, /class="cancel-link[^"]*"[^>]*>Cancel</);
 
 			response = await createDraft(baseUrl, cookie, { template: null });
 			assert.equal(response.status, 400);
@@ -337,6 +345,11 @@ test('draft editor: validation, calculations, template picker, saving, and delet
 			assert.match(response.text, /USD 1,000\.00/);
 			assert.match(response.text, /action="\?\/issue"/);
 			assert.match(response.text, /JQ-2026-###/);
+			assert.equal(
+				backLinkPath(response.text, `${baseUrl}/admin/invoices/2/edit`),
+				'/admin/invoices'
+			);
+			assert.match(response.text, /class="cancel-link[^"]*"[^>]*>Cancel</);
 
 			response = await saveDraft(baseUrl, cookie, 2, { template: 'studio' });
 			assert.equal(response.status, 200);
