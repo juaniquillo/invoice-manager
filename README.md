@@ -214,6 +214,12 @@ When an invoice is issued, the issuer and client details are copied onto the row
 
 Voiding stores `voided_at` and an optional `void_reason` on the issued row. It never deletes the invoice, changes its number, or edits its snapshots/items, so voided invoices stay out of active issued counts while their numbers remain unavailable for reuse. Replacement drafts are copied in an immediate transaction with fresh item IDs, no number, and no snapshots.
 
+## License
+
+Released under the [MIT License](LICENSE). You may use, modify, distribute, and sell the software, provided the copyright notice and permission notice are included. The software is provided “as is,” without warranty of any kind.
+
+Copyright (c) 2026 Juaniquillo.
+
 ## Authentication
 
 - Passwords are protected with **Argon2id**. Only the hash is stored in SQLite.
@@ -225,6 +231,7 @@ Voiding stores `voided_at` and an optional `void_reason` on the issued row. It n
 ## Project structure
 
 - `.github/workflows/ci.yml` — GitHub Actions workflow that lints and runs the full verification suite on pushes and pull requests.
+- `LICENSE` — MIT license text.
 - `src/routes/+layout.svelte` — root layout; imports the global styles and favicon.
 - `src/routes/+page.svelte` — public landing page with the live template/language invoice showcase, feature highlights, workflow, and local-first details.
 - `src/routes/login/` — sign-in form and its server action.
