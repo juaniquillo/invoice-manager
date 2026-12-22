@@ -1,8 +1,10 @@
 import { asc, eq } from 'drizzle-orm';
 import { error, redirect } from '@sveltejs/kit';
 import {
+	DEFAULT_INVOICE_LANGUAGE,
 	DEFAULT_INVOICE_TEMPLATE,
 	INVOICE_LIMITS,
+	isInvoiceLanguage,
 	isInvoiceTemplateId,
 	type InvoiceDocumentData
 } from '../../../../lib/invoices';
@@ -87,6 +89,7 @@ export const load: PageServerLoad = ({ params, url }) => {
 
 	const document: InvoiceDocumentData = {
 		template: isInvoiceTemplateId(invoice.template) ? invoice.template : DEFAULT_INVOICE_TEMPLATE,
+		language: isInvoiceLanguage(invoice.language) ? invoice.language : DEFAULT_INVOICE_LANGUAGE,
 		number: invoice.number ?? 'Unnumbered',
 		statusLabel: invoice.statusLabel,
 		issueDate: invoice.issueDate,

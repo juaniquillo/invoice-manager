@@ -36,6 +36,13 @@
       "when": 1797900115294,
       "tag": "0004_invoice_voiding",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797950551747,
+      "tag": "0005_invoice_language",
+      "breakpoints": true
     }
   ]
 }

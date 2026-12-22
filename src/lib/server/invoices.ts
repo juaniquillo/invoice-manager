@@ -1,6 +1,7 @@
 import { asc, eq, isNull, or, sql } from 'drizzle-orm';
 import {
 	DEFAULT_DUE_DATE_LABEL,
+	DEFAULT_INVOICE_LANGUAGE,
 	DEFAULT_INVOICE_TEMPLATE,
 	INVOICE_LIMITS,
 	MAX_TOTAL_CENTS,
@@ -11,6 +12,7 @@ import {
 	formatQuantityMilli,
 	formatTaxRateBps,
 	getTodayIsoDate,
+	isInvoiceLanguage,
 	isInvoiceTemplateId,
 	isValidIsoDate,
 	parsePriceCents,
@@ -21,6 +23,7 @@ import {
 	type InvoiceFormValues,
 	type InvoiceItemFormErrors,
 	type InvoiceItemFormValues,
+	type InvoiceLanguage,
 	type InvoiceTemplateId
 } from '../invoices';
 import { db } from './db/index';
@@ -38,6 +41,7 @@ export interface PreparedInvoiceItem {
 export interface ValidatedInvoiceData {
 	clientId: number;
 	template: InvoiceTemplateId;
+	language: InvoiceLanguage;
 	statusLabel: string;
 	issueDate: string;
 	dueDateLabel: string;
@@ -100,6 +104,7 @@ export function readInvoiceForm(formData: FormData): InvoiceFormValues {
 	return {
 		clientId: singleLine(readString(formData, 'clientId')),
 		template: singleLine(readString(formData, 'template')),
+		language: singleLine(readString(formData, 'language')) || DEFAULT_INVOICE_LANGUAGE,
 		statusLabel: singleLine(readString(formData, 'statusLabel')),
 		issueDate: singleLine(readString(formData, 'issueDate')),
 		dueDateLabel: singleLine(readString(formData, 'dueDateLabel')),
@@ -139,11 +144,13 @@ export function getClientOptions(currentClientId?: number): InvoiceClientOption[
 }
 
 export function createEmptyInvoiceFormValues(
-	template: InvoiceTemplateId = DEFAULT_INVOICE_TEMPLATE
+	template: InvoiceTemplateId = DEFAULT_INVOICE_TEMPLATE,
+	language: InvoiceLanguage = DEFAULT_INVOICE_LANGUAGE
 ): InvoiceFormValues {
 	return {
 		clientId: '',
 		template,
+		language,
 		statusLabel: '',
 		issueDate: getTodayIsoDate(),
 		dueDateLabel: DEFAULT_DUE_DATE_LABEL,
@@ -164,6 +171,7 @@ export function toInvoiceFormValues(
 		Invoice,
 		| 'clientId'
 		| 'template'
+		| 'language'
 		| 'statusLabel'
 		| 'issueDate'
 		| 'dueDateLabel'
@@ -182,6 +190,7 @@ export function toInvoiceFormValues(
 	return {
 		clientId: String(invoice.clientId),
 		template: isInvoiceTemplateId(invoice.template) ? invoice.template : DEFAULT_INVOICE_TEMPLATE,
+		language: isInvoiceLanguage(invoice.language) ? invoice.language : DEFAULT_INVOICE_LANGUAGE,
 		statusLabel: invoice.statusLabel,
 		issueDate: invoice.issueDate,
 		dueDateLabel: invoice.dueDateLabel,
@@ -228,6 +237,13 @@ export function validateInvoiceForm(
 		errors.template = 'Choose a valid invoice template.';
 	} else {
 		parsedTemplate = values.template;
+	}
+
+	let parsedLanguage: InvoiceLanguage | null = null;
+	if (!isInvoiceLanguage(values.language)) {
+		errors.language = 'Choose a valid invoice language.';
+	} else {
+		parsedLanguage = values.language;
 	}
 
 	if (values.statusLabel.length > INVOICE_LIMITS.statusLabel) {
@@ -399,6 +415,7 @@ export function validateInvoiceForm(
 		Object.keys(errors).length > 0 ||
 		parsedClientId === null ||
 		parsedTemplate === null ||
+		parsedLanguage === null ||
 		subtotalCents === null ||
 		taxCents === null ||
 		totalCents === null
@@ -411,6 +428,7 @@ export function validateInvoiceForm(
 		data: {
 			clientId: parsedClientId,
 			template: parsedTemplate,
+			language: parsedLanguage,
 			statusLabel: values.statusLabel,
 			issueDate: values.issueDate,
 			dueDateLabel: values.dueDateLabel,

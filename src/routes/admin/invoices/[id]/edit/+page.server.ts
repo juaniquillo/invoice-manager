@@ -136,6 +136,7 @@ export const actions: Actions = {
 				.set({
 					clientId: data.clientId,
 					template: data.template,
+					language: data.language,
 					statusLabel: data.statusLabel,
 					issueDate: data.issueDate,
 					dueDateLabel: data.dueDateLabel,

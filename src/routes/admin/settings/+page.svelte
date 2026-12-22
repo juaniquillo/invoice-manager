@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import { tick } from 'svelte';
+	import LanguagePicker from '#lib/components/LanguagePicker.svelte';
 	import TemplatePicker from '#lib/components/TemplatePicker.svelte';
 	import type { ActionData, PageData } from './$types';
 
@@ -12,7 +13,8 @@
 		| 'issuerTaxId'
 		| 'issuerFooterName'
 		| 'invoicePrefix'
-		| 'defaultTemplate';
+		| 'defaultTemplate'
+		| 'defaultInvoiceLanguage';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 
@@ -253,6 +255,27 @@
 			/>
 			{#if errors.defaultTemplate}
 				<p class="field-error" id="default-template-error">{errors.defaultTemplate}</p>
+			{/if}
+		</fieldset>
+
+		<fieldset class="form-section">
+			<legend id="default-language-legend">Default invoice language</legend>
+			<p class="section-hint" id="default-language-hint">
+				Used for new drafts. You can change it on any draft before issuing; issued invoices keep
+				their language. Only invoice labels and dates are translated—your typed line items and notes
+				stay exactly as entered.
+			</p>
+
+			<LanguagePicker
+				name="defaultInvoiceLanguage"
+				value={values.defaultInvoiceLanguage}
+				labelledby="default-language-legend"
+				describedby={errors.defaultInvoiceLanguage
+					? 'default-language-hint default-language-error'
+					: 'default-language-hint'}
+			/>
+			{#if errors.defaultInvoiceLanguage}
+				<p class="field-error" id="default-language-error">{errors.defaultInvoiceLanguage}</p>
 			{/if}
 		</fieldset>
 

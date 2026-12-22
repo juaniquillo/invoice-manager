@@ -307,6 +307,7 @@ export function adminSettingsEntries(
 		issuerFooterName: 'Juaniquillo Studio',
 		invoicePrefix: 'JQ',
 		defaultTemplate,
+		defaultInvoiceLanguage: 'en',
 		...overrides
 	});
 }

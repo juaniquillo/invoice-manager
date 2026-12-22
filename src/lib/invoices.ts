@@ -40,6 +40,129 @@ export function getInvoiceTemplateMeta(id: string): (typeof INVOICE_TEMPLATES)[n
 	return INVOICE_TEMPLATES.find((template) => template.id === id) ?? INVOICE_TEMPLATES[0];
 }
 
+export const INVOICE_LANGUAGES = [
+	{
+		id: 'en',
+		name: 'English',
+		description: 'Invoice labels and dates in English.',
+		sample: 'Invoice · Due · Total due'
+	},
+	{
+		id: 'es',
+		name: 'Spanish',
+		description: 'Invoice labels and dates in Spanish.',
+		sample: 'Factura · Vence · Total a pagar'
+	}
+] as const;
+
+export type InvoiceLanguage = (typeof INVOICE_LANGUAGES)[number]['id'];
+
+export const DEFAULT_INVOICE_LANGUAGE: InvoiceLanguage = 'en';
+
+export function isInvoiceLanguage(value: string): value is InvoiceLanguage {
+	return INVOICE_LANGUAGES.some((language) => language.id === value);
+}
+
+export function getInvoiceLanguageMeta(id: string): (typeof INVOICE_LANGUAGES)[number] {
+	return INVOICE_LANGUAGES.find((language) => language.id === id) ?? INVOICE_LANGUAGES[0];
+}
+
+export interface InvoiceLabels {
+	invoice: string;
+	billingDocument: string;
+	number: string;
+	invoiceNumber: string;
+	invoiceNo: string;
+	status: string;
+	from: string;
+	billTo: string;
+	date: string;
+	due: string;
+	currency: string;
+	description: string;
+	qty: string;
+	price: string;
+	amount: string;
+	terms: string;
+	payment: string;
+	notes: string;
+	subtotal: string;
+	tax: string;
+	notIncluded: string;
+	totalDue: string;
+	invoiceDetails: string;
+	lineItems: string;
+	totals: string;
+	draftWatermark: string;
+	voidWatermark: string;
+}
+
+const INVOICE_LABELS: Record<InvoiceLanguage, InvoiceLabels> = {
+	en: {
+		invoice: 'Invoice',
+		billingDocument: 'Billing document',
+		number: 'Number',
+		invoiceNumber: 'Invoice number',
+		invoiceNo: 'Invoice no.',
+		status: 'Status',
+		from: 'From',
+		billTo: 'Bill to',
+		date: 'Date',
+		due: 'Due',
+		currency: 'Currency',
+		description: 'Description',
+		qty: 'Qty',
+		price: 'Price',
+		amount: 'Amount',
+		terms: 'Terms',
+		payment: 'Payment',
+		notes: 'Notes',
+		subtotal: 'Subtotal',
+		tax: 'Tax (IVU)',
+		notIncluded: 'Not included',
+		totalDue: 'Total due',
+		invoiceDetails: 'Invoice details',
+		lineItems: 'Line items',
+		totals: 'Totals',
+		draftWatermark: 'DRAFT',
+		voidWatermark: 'VOID'
+	},
+	es: {
+		invoice: 'Factura',
+		billingDocument: 'Documento de facturación',
+		number: 'Número',
+		invoiceNumber: 'Número de factura',
+		invoiceNo: 'Factura n.º',
+		status: 'Estado',
+		from: 'De',
+		billTo: 'Facturar a',
+		date: 'Fecha',
+		due: 'Vence',
+		currency: 'Moneda',
+		description: 'Descripción',
+		qty: 'Cant.',
+		price: 'Precio',
+		amount: 'Importe',
+		terms: 'Condiciones',
+		payment: 'Pago',
+		notes: 'Notas',
+		subtotal: 'Subtotal',
+		tax: 'IVU',
+		notIncluded: 'No incluido',
+		totalDue: 'Total a pagar',
+		invoiceDetails: 'Detalles de la factura',
+		lineItems: 'Líneas de la factura',
+		totals: 'Totales',
+		draftWatermark: 'BORRADOR',
+		voidWatermark: 'ANULADA'
+	}
+};
+
+/** Returns invoice-document labels for the stored language, falling back to English. */
+export function getInvoiceLabels(language: string): InvoiceLabels {
+	return INVOICE_LABELS[isInvoiceLanguage(language) ? language : DEFAULT_INVOICE_LANGUAGE];
+}
+
 export const INVOICE_LIMITS = {
 	statusLabel: 80,
 	dueDateLabel: 120,
@@ -75,6 +198,7 @@ export interface InvoiceItemFormValues {
 export interface InvoiceFormValues {
 	clientId: string;
 	template: string;
+	language: string;
 	statusLabel: string;
 	issueDate: string;
 	dueDateLabel: string;
@@ -99,6 +223,7 @@ export interface InvoiceItemFormErrors {
 export interface InvoiceFormErrors {
 	clientId?: string;
 	template?: string;
+	language?: string;
 	statusLabel?: string;
 	issueDate?: string;
 	dueDateLabel?: string;
@@ -145,6 +270,7 @@ export interface InvoiceDocumentItem {
 /** Frozen values needed to render an issued invoice, independent of live settings or clients. */
 export interface InvoiceDocumentData {
 	template: InvoiceTemplateId;
+	language: InvoiceLanguage;
 	number: string;
 	statusLabel: string;
 	issueDate: string;
@@ -317,18 +443,30 @@ export function formatIsoDate(value: string): string {
 	return dateFormatter.format(new Date(Date.UTC(year, month - 1, day)));
 }
 
-const longDateFormatter = new Intl.DateTimeFormat('en-US', {
-	month: 'long',
-	day: 'numeric',
-	year: 'numeric',
-	timeZone: 'UTC'
-});
+const longDateFormatters = new Map<InvoiceLanguage, Intl.DateTimeFormat>();
 
-/** Formats a YYYY-MM-DD date for documents, for example "December 9, 2026". */
-export function formatLongIsoDate(value: string): string {
+function getLongDateFormatter(language: InvoiceLanguage): Intl.DateTimeFormat {
+	let formatter = longDateFormatters.get(language);
+	if (!formatter) {
+		formatter = new Intl.DateTimeFormat(language === 'es' ? 'es-PR' : 'en-US', {
+			month: 'long',
+			day: 'numeric',
+			year: 'numeric',
+			timeZone: 'UTC'
+		});
+		longDateFormatters.set(language, formatter);
+	}
+	return formatter;
+}
+
+/** Formats a YYYY-MM-DD date for documents, for example "December 9, 2026" or "9 de diciembre de 2026". */
+export function formatLongIsoDate(
+	value: string,
+	language: InvoiceLanguage = DEFAULT_INVOICE_LANGUAGE
+): string {
 	if (!isValidIsoDate(value)) return value;
 	const [year, month, day] = value.split('-').map(Number);
-	return longDateFormatter.format(new Date(Date.UTC(year, month - 1, day)));
+	return getLongDateFormatter(language).format(new Date(Date.UTC(year, month - 1, day)));
 }
 
 /** Returns the four-digit year from a document issue date (YYYY-MM-DD). */

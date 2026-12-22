@@ -44,6 +44,7 @@ export const settings = sqliteTable(
 		issuerFooterName: text('issuer_footer_name').notNull().default(''),
 		invoicePrefix: text('invoice_prefix').notNull().default('JQ'),
 		defaultTemplate: text('default_template').notNull().default('classic'),
+		defaultInvoiceLanguage: text('default_invoice_language').notNull().default('en'),
 		createdAt: createdAtColumn(),
 		updatedAt: updatedAtColumn()
 	},
@@ -116,6 +117,7 @@ export const invoices = sqliteTable(
 			.default('draft'),
 		statusLabel: text('status_label').notNull().default(''),
 		template: text('template').notNull().default('classic'),
+		language: text('language').notNull().default('en'),
 		issueDate: text('issue_date').notNull(),
 		dueDateLabel: text('due_date_label').notNull().default('Due on receipt'),
 		currency: text('currency').notNull().default('USD'),

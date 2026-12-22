@@ -1,5 +1,12 @@
 import { eq } from 'drizzle-orm';
-import { DEFAULT_INVOICE_TEMPLATE, isInvoiceTemplateId, type InvoiceTemplateId } from '../invoices';
+import {
+	DEFAULT_INVOICE_LANGUAGE,
+	DEFAULT_INVOICE_TEMPLATE,
+	isInvoiceLanguage,
+	isInvoiceTemplateId,
+	type InvoiceLanguage,
+	type InvoiceTemplateId
+} from '../invoices';
 import { db } from './db/index';
 import { settings } from './db/schema';
 
@@ -11,6 +18,7 @@ export interface BusinessSettings {
 	issuerFooterName: string;
 	invoicePrefix: string;
 	defaultTemplate: InvoiceTemplateId;
+	defaultInvoiceLanguage: InvoiceLanguage;
 }
 
 export const DEFAULT_BUSINESS_SETTINGS: BusinessSettings = {
@@ -20,7 +28,8 @@ export const DEFAULT_BUSINESS_SETTINGS: BusinessSettings = {
 	issuerTaxId: '',
 	issuerFooterName: '',
 	invoicePrefix: 'JQ',
-	defaultTemplate: DEFAULT_INVOICE_TEMPLATE
+	defaultTemplate: DEFAULT_INVOICE_TEMPLATE,
+	defaultInvoiceLanguage: DEFAULT_INVOICE_LANGUAGE
 };
 
 /** Reads the singleton settings row, falling back to safe defaults if it is missing. */
@@ -33,7 +42,8 @@ export function getBusinessSettings(): BusinessSettings {
 			issuerTaxId: settings.issuerTaxId,
 			issuerFooterName: settings.issuerFooterName,
 			invoicePrefix: settings.invoicePrefix,
-			defaultTemplate: settings.defaultTemplate
+			defaultTemplate: settings.defaultTemplate,
+			defaultInvoiceLanguage: settings.defaultInvoiceLanguage
 		})
 		.from(settings)
 		.where(eq(settings.id, 1))
@@ -45,7 +55,10 @@ export function getBusinessSettings(): BusinessSettings {
 		...values,
 		defaultTemplate: isInvoiceTemplateId(values.defaultTemplate)
 			? values.defaultTemplate
-			: DEFAULT_INVOICE_TEMPLATE
+			: DEFAULT_INVOICE_TEMPLATE,
+		defaultInvoiceLanguage: isInvoiceLanguage(values.defaultInvoiceLanguage)
+			? values.defaultInvoiceLanguage
+			: DEFAULT_INVOICE_LANGUAGE
 	};
 }
 

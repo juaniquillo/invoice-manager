@@ -1,9 +1,11 @@
 import { and, eq, like } from 'drizzle-orm';
 import {
+	DEFAULT_INVOICE_LANGUAGE,
 	DEFAULT_INVOICE_TEMPLATE,
 	MAX_TOTAL_CENTS,
 	calculateTaxCents,
 	getInvoiceIssueYear,
+	isInvoiceLanguage,
 	isInvoiceTemplateId,
 	isValidIsoDate,
 	nextInvoiceNumber
@@ -54,7 +56,8 @@ export function issueInvoice(invoiceId: number): IssueInvoiceResult {
 					issuerTaxId: settings.issuerTaxId,
 					issuerFooterName: settings.issuerFooterName,
 					invoicePrefix: settings.invoicePrefix,
-					defaultTemplate: settings.defaultTemplate
+					defaultTemplate: settings.defaultTemplate,
+					defaultInvoiceLanguage: settings.defaultInvoiceLanguage
 				})
 				.from(settings)
 				.where(eq(settings.id, 1))
@@ -64,7 +67,10 @@ export function issueInvoice(invoiceId: number): IssueInvoiceResult {
 						...settingsRow,
 						defaultTemplate: isInvoiceTemplateId(settingsRow.defaultTemplate)
 							? settingsRow.defaultTemplate
-							: DEFAULT_INVOICE_TEMPLATE
+							: DEFAULT_INVOICE_TEMPLATE,
+						defaultInvoiceLanguage: isInvoiceLanguage(settingsRow.defaultInvoiceLanguage)
+							? settingsRow.defaultInvoiceLanguage
+							: DEFAULT_INVOICE_LANGUAGE
 					}
 				: { ...DEFAULT_BUSINESS_SETTINGS };
 			if (!isBusinessProfileReady(business)) {

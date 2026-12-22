@@ -1,7 +1,10 @@
 import { fail } from '@sveltejs/kit';
 import {
+	DEFAULT_INVOICE_LANGUAGE,
 	DEFAULT_INVOICE_TEMPLATE,
+	isInvoiceLanguage,
 	isInvoiceTemplateId,
+	type InvoiceLanguage,
 	type InvoiceTemplateId
 } from '../../../lib/invoices';
 import {
@@ -27,6 +30,7 @@ interface SettingsFormValues {
 	issuerFooterName: string;
 	invoicePrefix: string;
 	defaultTemplate: string;
+	defaultInvoiceLanguage: string;
 }
 
 type FieldErrors = Partial<Record<keyof SettingsFormValues, string>>;
@@ -59,7 +63,8 @@ export const actions: Actions = {
 			issuerTaxId: singleLine(readString(formData, 'issuerTaxId')),
 			issuerFooterName: singleLine(readString(formData, 'issuerFooterName')),
 			invoicePrefix: singleLine(readString(formData, 'invoicePrefix')).toUpperCase(),
-			defaultTemplate: singleLine(readString(formData, 'defaultTemplate'))
+			defaultTemplate: singleLine(readString(formData, 'defaultTemplate')),
+			defaultInvoiceLanguage: singleLine(readString(formData, 'defaultInvoiceLanguage'))
 		};
 
 		const errors: FieldErrors = {};
@@ -94,6 +99,10 @@ export const actions: Actions = {
 			errors.defaultTemplate = 'Choose a valid invoice template.';
 		}
 
+		if (!isInvoiceLanguage(values.defaultInvoiceLanguage)) {
+			errors.defaultInvoiceLanguage = 'Choose a valid invoice language.';
+		}
+
 		if (Object.keys(errors).length > 0) {
 			return fail(400, {
 				values,
@@ -106,7 +115,14 @@ export const actions: Actions = {
 		const defaultTemplate: InvoiceTemplateId = isInvoiceTemplateId(values.defaultTemplate)
 			? values.defaultTemplate
 			: DEFAULT_INVOICE_TEMPLATE;
-		const settingsToSave: BusinessSettings = { ...values, defaultTemplate };
+		const defaultInvoiceLanguage: InvoiceLanguage = isInvoiceLanguage(values.defaultInvoiceLanguage)
+			? values.defaultInvoiceLanguage
+			: DEFAULT_INVOICE_LANGUAGE;
+		const settingsToSave: BusinessSettings = {
+			...values,
+			defaultTemplate,
+			defaultInvoiceLanguage
+		};
 		saveBusinessSettings(settingsToSave);
 
 		return {

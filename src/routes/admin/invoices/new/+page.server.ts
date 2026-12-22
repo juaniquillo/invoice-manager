@@ -13,7 +13,7 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = () => {
 	const business = getBusinessSettings();
 	return {
-		values: createEmptyInvoiceFormValues(business.defaultTemplate),
+		values: createEmptyInvoiceFormValues(business.defaultTemplate, business.defaultInvoiceLanguage),
 		clients: getClientOptions()
 	};
 };
@@ -47,6 +47,7 @@ export const actions: Actions = {
 					status: 'draft',
 					statusLabel: data.statusLabel,
 					template: data.template,
+					language: data.language,
 					issueDate: data.issueDate,
 					dueDateLabel: data.dueDateLabel,
 					currency: 'USD',
