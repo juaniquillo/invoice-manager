@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { afterEach, test } from 'node:test';
 import Database from 'better-sqlite3';
 import {
@@ -35,11 +35,15 @@ test('format backup timestamps and file sizes', () => {
 });
 
 test('resolve backup directory beside the database and honour BACKUP_DIR', () => {
-	const databasePath = join('C:', 'data', 'invoices.sqlite');
-	assert.equal(resolveBackupDir(databasePath), join(dirname(databasePath), 'backups'));
+	const root = makeTempDir();
+	const databasePath = join(root, 'data', 'invoices.sqlite');
+	assert.equal(resolveBackupDir(databasePath), join(root, 'data', 'backups'));
 
-	process.env.BACKUP_DIR = join('C:', 'custom-backups');
-	assert.equal(resolveBackupDir(databasePath), join('C:', 'custom-backups'));
+	process.env.BACKUP_DIR = join(root, 'custom-backups');
+	assert.equal(resolveBackupDir(databasePath), join(root, 'custom-backups'));
+
+	process.env.BACKUP_DIR = 'relative-backups';
+	assert.equal(resolveBackupDir(databasePath), resolve('relative-backups'));
 });
 
 test('create a verified standalone backup and unique names', async () => {
