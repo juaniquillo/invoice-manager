@@ -7,6 +7,7 @@
 	let { data, children }: { data: LayoutData; children: Snippet } = $props();
 
 	const overviewHref = resolve('/admin');
+	const invoicesHref = resolve('/admin/invoices');
 	const clientsHref = resolve('/admin/clients');
 	const settingsHref = resolve('/admin/settings');
 	const logoutHref = `${overviewHref}?/logout`;
@@ -14,6 +15,9 @@
 	// resolve() returns page-relative URLs during SSR, so use route IDs for active state.
 	const routeId = $derived(page.route.id);
 	const onOverview = $derived(routeId === '/admin');
+	const onInvoices = $derived(
+		routeId === '/admin/invoices' || Boolean(routeId?.startsWith('/admin/invoices/'))
+	);
 	const onClients = $derived(
 		routeId === '/admin/clients' || Boolean(routeId?.startsWith('/admin/clients/'))
 	);
@@ -55,6 +59,26 @@
 							<rect x="14" y="14" width="7" height="7" rx="1.5" />
 						</svg>
 						<span>Overview</span>
+					</a>
+				</li>
+				<li>
+					<a class="nav-link" href={invoicesHref} aria-current={onInvoices ? 'page' : undefined}>
+						<svg
+							aria-hidden="true"
+							viewBox="0 0 24 24"
+							width="18"
+							height="18"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.8"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+						>
+							<path d="M7 3h7l4 4v14H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
+							<path d="M14 3v4h4" />
+							<path d="M9 12h6M9 16h5" />
+						</svg>
+						<span>Invoices</span>
 					</a>
 				</li>
 				<li>

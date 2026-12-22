@@ -17,7 +17,7 @@ export const handle: Handle = ({ event, resolve }) => {
 			event.locals.admin = auth.admin;
 			event.locals.session = auth.session;
 		} else {
-			clearSessionCookie(event.cookies);
+			clearSessionCookie(event.cookies, event.url.protocol === 'https:');
 		}
 	}
 

@@ -41,7 +41,7 @@ export const actions: Actions = {
 		}
 
 		const { token, expiresAt } = createSession(admin.id);
-		setSessionCookie(cookies, token, expiresAt);
+		setSessionCookie(cookies, token, expiresAt, url.protocol === 'https:');
 
 		redirect(303, safeAdminRedirect(url.searchParams.get('next')));
 	}

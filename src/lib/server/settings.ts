@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm';
+import { DEFAULT_INVOICE_TEMPLATE, isInvoiceTemplateId, type InvoiceTemplateId } from '../invoices';
 import { db } from './db/index';
 import { settings } from './db/schema';
 
@@ -9,6 +10,7 @@ export interface BusinessSettings {
 	issuerTaxId: string;
 	issuerFooterName: string;
 	invoicePrefix: string;
+	defaultTemplate: InvoiceTemplateId;
 }
 
 export const DEFAULT_BUSINESS_SETTINGS: BusinessSettings = {
@@ -17,7 +19,8 @@ export const DEFAULT_BUSINESS_SETTINGS: BusinessSettings = {
 	issuerContact: '',
 	issuerTaxId: '',
 	issuerFooterName: '',
-	invoicePrefix: 'JQ'
+	invoicePrefix: 'JQ',
+	defaultTemplate: DEFAULT_INVOICE_TEMPLATE
 };
 
 /** Reads the singleton settings row, falling back to safe defaults if it is missing. */
@@ -29,13 +32,21 @@ export function getBusinessSettings(): BusinessSettings {
 			issuerContact: settings.issuerContact,
 			issuerTaxId: settings.issuerTaxId,
 			issuerFooterName: settings.issuerFooterName,
-			invoicePrefix: settings.invoicePrefix
+			invoicePrefix: settings.invoicePrefix,
+			defaultTemplate: settings.defaultTemplate
 		})
 		.from(settings)
 		.where(eq(settings.id, 1))
 		.get();
 
-	return values ?? { ...DEFAULT_BUSINESS_SETTINGS };
+	if (!values) return { ...DEFAULT_BUSINESS_SETTINGS };
+
+	return {
+		...values,
+		defaultTemplate: isInvoiceTemplateId(values.defaultTemplate)
+			? values.defaultTemplate
+			: DEFAULT_INVOICE_TEMPLATE
+	};
 }
 
 /** Inserts or updates the singleton settings row (id = 1). */
@@ -49,6 +60,11 @@ export function saveBusinessSettings(values: BusinessSettings): void {
 			set: { ...values, updatedAt: now }
 		})
 		.run();
+}
+
+/** Uses the configured default template, or Classic when settings have not been loaded. */
+export function getDefaultInvoiceTemplate(): InvoiceTemplateId {
+	return getBusinessSettings().defaultTemplate;
 }
 
 /** Seed placeholders look like "[Your name or business name]". */

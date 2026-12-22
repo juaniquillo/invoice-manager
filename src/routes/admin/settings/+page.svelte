@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import { tick } from 'svelte';
+	import TemplatePicker from '#lib/components/TemplatePicker.svelte';
 	import type { ActionData, PageData } from './$types';
 
 	type FieldName =
@@ -10,7 +11,8 @@
 		| 'issuerContact'
 		| 'issuerTaxId'
 		| 'issuerFooterName'
-		| 'invoicePrefix';
+		| 'invoicePrefix'
+		| 'defaultTemplate';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 
@@ -232,6 +234,26 @@
 					{/if}
 				</div>
 			</div>
+		</fieldset>
+
+		<fieldset class="form-section">
+			<legend id="default-template-legend">Default invoice template</legend>
+			<p class="section-hint" id="default-template-hint">
+				Used for new drafts. You can change it on any draft before issuing; issued invoices keep the
+				template they were issued with.
+			</p>
+
+			<TemplatePicker
+				name="defaultTemplate"
+				value={values.defaultTemplate}
+				labelledby="default-template-legend"
+				describedby={errors.defaultTemplate
+					? 'default-template-hint default-template-error'
+					: 'default-template-hint'}
+			/>
+			{#if errors.defaultTemplate}
+				<p class="field-error" id="default-template-error">{errors.defaultTemplate}</p>
+			{/if}
 		</fieldset>
 
 		<div class="form-actions">
