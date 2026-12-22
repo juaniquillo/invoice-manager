@@ -26,6 +26,7 @@
 	.document-wrap {
 		position: relative;
 		width: 100%;
+		color-scheme: only light;
 	}
 
 	.void-overlay {

@@ -59,6 +59,14 @@ test('local production server: login, logout, and invalid-session cookie cleanup
 		assert.equal((response.text.match(/name="showcase-template"/g) ?? []).length, 5);
 		assert.equal((response.text.match(/name="showcase-language"/g) ?? []).length, 2);
 		assert.match(response.text, /Live preview/);
+		assert.match(response.text, /<meta name="color-scheme" content="light dark"/);
+		assert.match(response.text, /class="theme-toggle/);
+		assert.match(response.text, /Switch to dark theme/);
+		assert.match(response.text, /Switch to light theme/);
+
+		response = await httpRequest(baseUrl, '/login');
+		assert.equal(response.status, 200);
+		assert.match(response.text, /class="theme-toggle/);
 
 		response = await httpRequest(baseUrl, '/admin');
 		assert.equal(response.status, 303);
@@ -72,6 +80,7 @@ test('local production server: login, logout, and invalid-session cookie cleanup
 		response = await httpRequest(baseUrl, '/admin', { cookie: session.cookie });
 		assert.equal(response.status, 200);
 		assert.match(response.text, /Your workspace/);
+		assert.match(response.text, /class="theme-toggle/);
 
 		response = await httpRequest(baseUrl, '/admin?/logout', {
 			method: 'POST',

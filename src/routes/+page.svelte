@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import ShowcaseInvoice from '#lib/components/ShowcaseInvoice.svelte';
+	import ThemeToggle from '#lib/components/ThemeToggle.svelte';
 
 	const year = new Date().getFullYear();
 	const workspaceHref = resolve('/admin');
@@ -108,23 +109,26 @@
 				<a href="#local-first">Local-first</a>
 			</nav>
 
-			<a class="header-cta" href={workspaceHref}>
-				Open workspace
-				<svg
-					aria-hidden="true"
-					viewBox="0 0 24 24"
-					width="15"
-					height="15"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-				>
-					<path d="M5 12h14" />
-					<path d="m13 6 6 6-6 6" />
-				</svg>
-			</a>
+			<div class="header-actions">
+				<ThemeToggle />
+				<a class="header-cta" href={workspaceHref}>
+					Open workspace
+					<svg
+						aria-hidden="true"
+						viewBox="0 0 24 24"
+						width="15"
+						height="15"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+					>
+						<path d="M5 12h14" />
+						<path d="m13 6 6 6-6 6" />
+					</svg>
+				</a>
+			</div>
 		</div>
 	</header>
 
@@ -422,9 +426,9 @@
 		inset-inline-start: 12px;
 		padding: 10px 14px;
 		border-radius: 10px;
-		background: var(--navy);
-		box-shadow: 0 10px 24px rgb(20 33 61 / 25%);
-		color: var(--white);
+		background: var(--app-primary);
+		box-shadow: var(--app-shadow-lg);
+		color: var(--app-primary-text);
 		font-size: 13px;
 		font-weight: 700;
 		text-decoration: none;
@@ -441,7 +445,7 @@
 		z-index: 150;
 		inset: 0 0 auto;
 		block-size: 3px;
-		background: linear-gradient(90deg, var(--gold), #ecd18c);
+		background: linear-gradient(90deg, var(--app-gold), light-dark(#ecd18c, #f7e3b0));
 		pointer-events: none;
 		display: none;
 		transform-origin: 0 50%;
@@ -471,8 +475,8 @@
 		position: sticky;
 		z-index: 100;
 		inset-block-start: 0;
-		border-block-end: 1px solid rgb(20 33 61 / 8%);
-		background: color-mix(in oklab, var(--page) 84%, transparent);
+		border-block-end: 1px solid var(--app-border);
+		background: var(--app-header-bg);
 		backdrop-filter: blur(18px) saturate(1.2);
 	}
 
@@ -500,9 +504,9 @@
 		inline-size: 40px;
 		block-size: 40px;
 		border-radius: 11px;
-		background: var(--navy);
-		box-shadow: inset 0 -3px 0 rgb(200 162 74 / 60%);
-		color: var(--white);
+		background: var(--app-primary);
+		box-shadow: inset 0 -3px 0 var(--app-gold);
+		color: var(--app-primary-text);
 		font-family: var(--font-serif);
 		font-size: 19px;
 		font-weight: 700;
@@ -521,15 +525,16 @@
 	}
 
 	.brand-name {
-		color: var(--navy);
+		color: var(--app-text);
 		font-size: 14.5px;
 		font-weight: 700;
 		letter-spacing: -0.01em;
 		line-height: 1.25;
+		white-space: nowrap;
 	}
 
 	.brand-tagline {
-		color: var(--muted-strong);
+		color: var(--app-muted-strong);
 		font-size: 11.5px;
 		line-height: 1.3;
 	}
@@ -548,7 +553,7 @@
 		align-items: center;
 		min-block-size: 44px;
 		padding-inline: 2px;
-		color: var(--muted-strong);
+		color: var(--app-muted-strong);
 		font-size: 13px;
 		font-weight: 600;
 		text-decoration: none;
@@ -557,8 +562,14 @@
 	}
 
 	.primary-nav a:hover {
-		color: var(--navy);
+		color: var(--app-text);
 		text-decoration: underline;
+	}
+
+	.header-actions {
+		display: flex;
+		align-items: center;
+		gap: 10px;
 	}
 
 	.header-cta {
@@ -568,11 +579,11 @@
 		gap: 7px;
 		min-block-size: 42px;
 		padding: 9px 14px;
-		border: 1px solid var(--navy);
+		border: 1px solid var(--app-primary-border);
 		border-radius: 10px;
-		background: var(--navy);
-		box-shadow: 0 8px 18px rgb(20 33 61 / 14%);
-		color: var(--white);
+		background: var(--app-primary);
+		box-shadow: var(--app-shadow-sm);
+		color: var(--app-primary-text);
 		font-size: 12.5px;
 		font-weight: 700;
 		text-decoration: none;
@@ -584,8 +595,8 @@
 	}
 
 	.header-cta:hover {
-		border-color: #1b2e55;
-		background: #1b2e55;
+		border-color: var(--app-primary-hover);
+		background: var(--app-primary-hover);
 	}
 
 	.hero {
@@ -601,11 +612,15 @@
 		content: '';
 		position: absolute;
 		z-index: 0;
-		inset: -36px -60px auto;
+		inset: -36px 0 auto;
 		block-size: 670px;
 		background-image:
-			linear-gradient(rgb(20 33 61 / 5%) 1px, transparent 1px),
-			linear-gradient(90deg, rgb(20 33 61 / 5%) 1px, transparent 1px);
+			linear-gradient(light-dark(rgb(20 33 61 / 5%), rgb(255 255 255 / 4%)) 1px, transparent 1px),
+			linear-gradient(
+				90deg,
+				light-dark(rgb(20 33 61 / 5%), rgb(255 255 255 / 4%)) 1px,
+				transparent 1px
+			);
 		background-size: 44px 44px;
 		mask-image: radial-gradient(60% 55% at 55% 35%, black, transparent 78%);
 		pointer-events: none;
@@ -628,7 +643,7 @@
 		align-items: center;
 		gap: 10px;
 		margin: 0 0 18px;
-		color: var(--gold-ink);
+		color: var(--app-gold-ink);
 		font-size: 11px;
 		font-weight: 700;
 		letter-spacing: 0.15em;
@@ -642,12 +657,12 @@
 		inline-size: 28px;
 		block-size: 2px;
 		border-radius: 999px;
-		background: var(--gold);
+		background: var(--app-gold);
 	}
 
 	h1 {
 		margin: 0;
-		color: var(--navy);
+		color: var(--app-text);
 		font-family: var(--font-serif);
 		font-size: clamp(2.8rem, 1.25rem + 4.8vw, 5.4rem);
 		font-weight: 700;
@@ -657,14 +672,14 @@
 	}
 
 	h1:focus-visible {
-		outline: 3px solid var(--focus);
+		outline: 3px solid var(--app-focus);
 		outline-offset: 6px;
 		border-radius: 4px;
 	}
 
 	.title-accent {
 		display: block;
-		color: var(--gold-ink);
+		color: var(--app-gold-ink);
 		font-style: italic;
 		font-weight: 500;
 		letter-spacing: -0.04em;
@@ -674,7 +689,7 @@
 	.lede {
 		max-inline-size: 34rem;
 		margin: 24px 0 0;
-		color: var(--muted-strong);
+		color: var(--app-muted-strong);
 		font-size: clamp(1rem, 0.95rem + 0.25vw, 1.14rem);
 		line-height: 1.65;
 		text-wrap: pretty;
@@ -695,11 +710,11 @@
 		gap: 9px;
 		min-block-size: 50px;
 		padding: 13px 20px;
-		border: 1px solid var(--navy);
+		border: 1px solid var(--app-primary-border);
 		border-radius: 12px;
-		background: var(--navy);
-		box-shadow: 0 12px 26px rgb(20 33 61 / 18%);
-		color: var(--white);
+		background: var(--app-primary);
+		box-shadow: var(--app-shadow-md);
+		color: var(--app-primary-text);
 		font-size: 14px;
 		font-weight: 700;
 		text-decoration: none;
@@ -711,8 +726,8 @@
 	}
 
 	.primary-cta:hover {
-		border-color: #1b2e55;
-		background: #1b2e55;
+		border-color: var(--app-primary-hover);
+		background: var(--app-primary-hover);
 		translate: 0 -1px;
 	}
 
@@ -721,7 +736,7 @@
 		align-items: center;
 		min-block-size: 44px;
 		padding-inline: 2px;
-		color: var(--navy-soft);
+		color: var(--app-link);
 		font-size: 13.5px;
 		font-weight: 600;
 		text-decoration: underline;
@@ -730,7 +745,7 @@
 	}
 
 	.text-link:hover {
-		color: var(--navy);
+		color: var(--app-text);
 		text-decoration-thickness: 2px;
 	}
 
@@ -748,14 +763,14 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 7px;
-		color: var(--muted-strong);
+		color: var(--app-muted-strong);
 		font-size: 12.5px;
 		line-height: 1.4;
 	}
 
 	.hero-points svg {
 		flex: none;
-		color: var(--gold-ink);
+		color: var(--app-gold-ink);
 	}
 
 	.hero-showcase {
@@ -798,7 +813,7 @@
 
 	h2 {
 		margin: 0;
-		color: var(--navy);
+		color: var(--app-text);
 		font-family: var(--font-serif);
 		font-size: clamp(2rem, 1.25rem + 2.6vw, 3.15rem);
 		font-weight: 700;
@@ -809,7 +824,7 @@
 
 	.section-lede {
 		margin: 16px 0 0;
-		color: var(--muted-strong);
+		color: var(--app-muted-strong);
 		font-size: clamp(0.98rem, 0.94rem + 0.2vw, 1.08rem);
 		line-height: 1.65;
 		text-wrap: pretty;
@@ -830,10 +845,10 @@
 		gap: 12px;
 		min-inline-size: 0;
 		padding: 22px;
-		border: 1px solid rgb(20 33 61 / 9%);
+		border: 1px solid var(--app-border);
 		border-radius: 18px;
-		background: color-mix(in oklab, var(--white) 76%, transparent);
-		box-shadow: 0 12px 28px rgb(20 33 61 / 5%);
+		background: var(--app-surface-glass);
+		box-shadow: var(--app-shadow-sm);
 		backdrop-filter: blur(10px);
 	}
 
@@ -843,28 +858,28 @@
 		inline-size: 40px;
 		block-size: 40px;
 		border-radius: 12px;
-		background: var(--gold-soft);
-		color: var(--gold-ink);
+		background: var(--app-gold-soft);
+		color: var(--app-gold-ink);
 	}
 
 	.feature-icon[data-tone='navy'] {
-		background: #e8eef9;
-		color: var(--navy-soft);
+		background: light-dark(#e8eef9, #172a4d);
+		color: var(--app-link);
 	}
 
 	.feature-icon[data-tone='rust'] {
-		background: #fdf0e5;
-		color: #9a3412;
+		background: light-dark(#fdf0e5, #3a2117);
+		color: light-dark(#9a3412, #f5b382);
 	}
 
 	.feature-icon[data-tone='teal'] {
-		background: #e3f7f3;
-		color: #0f5f58;
+		background: light-dark(#e3f7f3, #12312e);
+		color: light-dark(#0f5f58, #8be3d8);
 	}
 
 	.feature-card h3 {
 		margin: 0;
-		color: var(--navy);
+		color: var(--app-text);
 		font-size: 15px;
 		font-weight: 700;
 		letter-spacing: -0.015em;
@@ -873,7 +888,7 @@
 
 	.feature-card p {
 		margin: 0;
-		color: var(--muted-strong);
+		color: var(--app-muted-strong);
 		font-size: 13px;
 		line-height: 1.62;
 		text-wrap: pretty;
@@ -897,10 +912,10 @@
 	.workflow-panel {
 		margin-block-start: 36px;
 		padding: clamp(22px, 4vw, 40px);
-		border: 1px solid rgb(20 33 61 / 9%);
+		border: 1px solid var(--app-border);
 		border-radius: 26px;
-		background: color-mix(in oklab, var(--white) 72%, transparent);
-		box-shadow: 0 18px 44px rgb(20 33 61 / 7%);
+		background: var(--app-surface-glass);
+		box-shadow: var(--app-shadow-md);
 		backdrop-filter: blur(12px);
 	}
 
@@ -917,7 +932,7 @@
 		position: relative;
 		min-inline-size: 0;
 		padding-block-start: 16px;
-		border-block-start: 2px solid var(--line);
+		border-block-start: 2px solid var(--app-border);
 	}
 
 	.workflow li::before {
@@ -927,13 +942,13 @@
 		inset-inline-start: 0;
 		inline-size: 42px;
 		block-size: 2px;
-		background: var(--gold);
+		background: var(--app-gold);
 	}
 
 	.step-number {
 		display: inline-block;
 		margin-block-end: 10px;
-		color: var(--gold-ink);
+		color: var(--app-gold-ink);
 		font-family: var(--font-serif);
 		font-size: 13px;
 		font-weight: 700;
@@ -942,7 +957,7 @@
 
 	.workflow h3 {
 		margin: 0 0 8px;
-		color: var(--navy);
+		color: var(--app-text);
 		font-family: var(--font-serif);
 		font-size: 1.3rem;
 		font-weight: 700;
@@ -952,7 +967,7 @@
 
 	.workflow p {
 		margin: 0;
-		color: var(--muted-strong);
+		color: var(--app-muted-strong);
 		font-size: 13px;
 		line-height: 1.62;
 		text-wrap: pretty;
@@ -1076,7 +1091,7 @@
 	.closing-text {
 		max-inline-size: 36rem;
 		margin: 16px auto 0;
-		color: var(--muted-strong);
+		color: var(--app-muted-strong);
 		font-size: 15px;
 		line-height: 1.65;
 		text-wrap: pretty;
@@ -1087,8 +1102,8 @@
 	}
 
 	.site-footer {
-		border-block-start: 1px solid rgb(20 33 61 / 10%);
-		color: var(--muted-strong);
+		border-block-start: 1px solid var(--app-border);
+		color: var(--app-muted-strong);
 		font-size: 12px;
 	}
 
@@ -1105,7 +1120,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 10px;
-		color: var(--navy);
+		color: var(--app-text);
 		font-weight: 600;
 	}
 
@@ -1151,7 +1166,7 @@
 		}
 
 		.hero::before {
-			inset-inline: -24px;
+			inset-inline: 0;
 			block-size: 480px;
 			background-size: 36px 36px;
 		}
@@ -1166,20 +1181,42 @@
 			width: min(100% - 28px, 1240px);
 		}
 
+		.header-inner {
+			gap: 8px;
+		}
+
+		.brand {
+			gap: 8px;
+		}
+
 		.brand-tagline {
 			display: none;
 		}
 
 		.brand-mark {
-			inline-size: 36px;
-			block-size: 36px;
-			font-size: 17px;
+			inline-size: 32px;
+			block-size: 32px;
+			border-radius: 9px;
+			font-size: 15px;
+		}
+
+		.brand-name {
+			font-size: 13px;
+		}
+
+		.header-actions {
+			gap: 6px;
 		}
 
 		.header-cta {
+			gap: 0;
 			min-block-size: 40px;
-			padding-inline: 11px;
-			font-size: 12px;
+			padding-inline: 8px;
+			font-size: 11.5px;
+		}
+
+		.header-cta svg {
+			display: none;
 		}
 
 		h1 {
@@ -1201,6 +1238,12 @@
 
 		.workflow-panel {
 			padding: 20px;
+		}
+	}
+
+	@media (width < 350px) {
+		.brand-copy {
+			display: none;
 		}
 	}
 

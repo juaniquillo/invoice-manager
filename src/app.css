@@ -1,4 +1,5 @@
 :root {
+	/* Fixed paper + brand palette used by invoice documents and always-dark brand panels. */
 	--navy: #14213d;
 	--navy-soft: #22345c;
 	--gold: #c8a24a;
@@ -12,11 +13,70 @@
 	--white: #ffffff;
 	--page: #e9edf5;
 	--focus: #0b57d0;
+
+	/* Adaptive application chrome and form tokens. */
+	--app-bg: light-dark(#e9edf5, #0b1220);
+	--app-bg-glow: light-dark(rgb(200 162 74 / 16%), rgb(200 162 74 / 10%));
+	--app-header-bg: light-dark(rgb(233 237 245 / 84%), rgb(11 18 32 / 84%));
+	--app-surface: light-dark(#ffffff, #141e32);
+	--app-surface-soft: light-dark(#f7f8fb, #1a2740);
+	--app-surface-tint: light-dark(#fcfdff, #17243b);
+	--app-surface-glass: light-dark(rgb(255 255 255 / 76%), rgb(20 30 50 / 82%));
+	--app-text: light-dark(#14213d, #eef3fb);
+	--app-ink: light-dark(#1f2937, #e4ebf7);
+	--app-muted: light-dark(#667085, #98a7be);
+	--app-muted-strong: light-dark(#4b5563, #b9c6da);
+	--app-border: light-dark(#dde2ec, #293852);
+	--app-border-strong: light-dark(#7d8a9e, #5e6f8c);
+	--app-border-hover: light-dark(#5f6e86, #7f93b2);
+	--app-hover: light-dark(rgb(20 33 61 / 6%), rgb(255 255 255 / 7%));
+	--app-primary: light-dark(#14213d, #e5c579);
+	--app-primary-hover: light-dark(#1b2e55, #f0d58a);
+	--app-primary-border: light-dark(#14213d, #e5c579);
+	--app-primary-text: light-dark(#ffffff, #14213d);
+	--app-secondary-surface: light-dark(#ffffff, #1c2941);
+	--app-secondary-hover: light-dark(#f7f8fb, #243554);
+	--app-gold: light-dark(#c8a24a, #e5c579);
+	--app-gold-soft: light-dark(#f7efd8, #332b1d);
+	--app-gold-ink: light-dark(#755800, #f0d58a);
+	--app-gold-border: light-dark(#f0d58a, #6b5528);
+	--app-link: light-dark(#22345c, #e5c579);
+	--app-focus: light-dark(#0b57d0, #8ab4ff);
+	--app-selection-bg: light-dark(#f0d58a, #4d3b0d);
+	--app-selection-text: light-dark(#14213d, #fff4cc);
+	--app-placeholder: light-dark(#7d8799, #7f8ea8);
+	--app-success-bg: light-dark(#ecfdf3, #102b22);
+	--app-success-border: light-dark(#abefc6, #245b49);
+	--app-success-text: light-dark(#067647, #7ce0b4);
+	--app-warning-bg: light-dark(#fffaeb, #32270e);
+	--app-warning-border: light-dark(#fedf89, #6b511c);
+	--app-warning-text: light-dark(#b54708, #f5ce7a);
+	--app-danger-bg: light-dark(#fef3f2, #35171a);
+	--app-danger-border: light-dark(#fecdca, #6b2a2f);
+	--app-danger-text: light-dark(#b42318, #ff9b95);
+	--app-info-bg: light-dark(#eff4ff, #16243f);
+	--app-info-border: light-dark(#b2ccff, #33538f);
+	--app-info-text: light-dark(#1849a9, #a9c4ff);
+	--app-shadow-sm: 0 8px 20px light-dark(rgb(20 33 61 / 8%), rgb(0 0 0 / 30%));
+	--app-shadow-md: 0 18px 46px light-dark(rgb(20 33 61 / 9%), rgb(0 0 0 / 36%));
+	--app-shadow-lg: 0 30px 70px light-dark(rgb(20 33 61 / 16%), rgb(0 0 0 / 46%));
+
 	--font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
 	--font-serif: ui-serif, Georgia, 'Times New Roman', serif;
 	--radius-sm: 8px;
 	--radius-md: 12px;
 	--radius-lg: 16px;
+	color-scheme: light dark;
+	accent-color: var(--app-primary);
+	scrollbar-color: light-dark(#9aa6b8 #e9edf5, #52627d #0b1220);
+}
+
+/* Reflect the persistent override stored in <meta name="color-scheme">. */
+:root:has(> head > meta[name='color-scheme'][content='dark']) {
+	color-scheme: dark;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) {
 	color-scheme: light;
 }
 
@@ -35,19 +95,30 @@ body {
 	min-height: 100vh;
 	font-family: var(--font-sans);
 	line-height: 1.5;
-	color: var(--ink);
+	color: var(--app-ink);
 	background:
-		radial-gradient(60rem 32rem at 8% -10%, rgb(200 162 74 / 16%), transparent 62%), var(--page);
+		radial-gradient(60rem 32rem at 8% -10%, var(--app-bg-glow), transparent 62%), var(--app-bg);
 }
 
 ::selection {
-	color: var(--navy);
-	background: #f0d58a;
+	color: var(--app-selection-text);
+	background: var(--app-selection-bg);
 }
 
 :where(a, button, input, select, textarea):focus-visible {
-	outline: 3px solid var(--focus);
+	outline: 3px solid var(--app-focus);
 	outline-offset: 3px;
+}
+
+/* Invoice documents are always rendered and printed on light paper. */
+[data-template] {
+	color-scheme: only light;
+}
+
+@media print {
+	:root {
+		color-scheme: only light;
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {

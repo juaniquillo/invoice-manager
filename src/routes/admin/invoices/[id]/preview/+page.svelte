@@ -84,7 +84,7 @@
 
 	.kicker {
 		margin: 0 0 10px;
-		color: var(--gold-ink);
+		color: var(--app-gold-ink);
 		font-size: 11px;
 		font-weight: 700;
 		letter-spacing: 0.15em;
@@ -100,7 +100,7 @@
 
 	h1 {
 		margin: 0;
-		color: var(--navy);
+		color: var(--app-text);
 		font-family: var(--font-serif);
 		font-size: clamp(2.2rem, 4vw, 2.9rem);
 		font-weight: 700;
@@ -112,10 +112,10 @@
 		display: inline-flex;
 		align-items: center;
 		padding: 5px 10px;
-		border: 1px solid #f0d58a;
+		border: 1px solid var(--app-gold-border);
 		border-radius: 999px;
-		background: var(--gold-soft);
-		color: var(--gold-ink);
+		background: var(--app-gold-soft);
+		color: var(--app-gold-ink);
 		font-size: 11.5px;
 		font-weight: 700;
 		white-space: nowrap;
@@ -123,14 +123,14 @@
 
 	.lede {
 		margin: 14px 0 0;
-		color: var(--muted-strong);
+		color: var(--app-muted-strong);
 		font-size: 15px;
 		line-height: 1.65;
 		text-wrap: pretty;
 	}
 
 	.lede strong {
-		color: var(--navy);
+		color: var(--app-text);
 		font-weight: 700;
 		overflow-wrap: anywhere;
 	}
@@ -149,11 +149,11 @@
 		gap: 8px;
 		min-height: 44px;
 		padding: 10px 16px;
-		border: 1px solid var(--navy);
+		border: 1px solid var(--app-primary-border);
 		border-radius: 10px;
-		background: var(--navy);
-		box-shadow: 0 8px 18px rgb(20 33 61 / 15%);
-		color: var(--white);
+		background: var(--app-primary);
+		box-shadow: var(--app-shadow-sm);
+		color: var(--app-primary-text);
 		font: inherit;
 		font-size: 13px;
 		font-weight: 700;
@@ -165,8 +165,8 @@
 	}
 
 	.download-button:hover {
-		border-color: #1b2e55;
-		background: #1b2e55;
+		border-color: var(--app-primary-hover);
+		background: var(--app-primary-hover);
 	}
 
 	.edit-button {
@@ -175,10 +175,10 @@
 		justify-content: center;
 		min-height: 44px;
 		padding: 10px 16px;
-		border: 1px solid var(--navy);
+		border: 1px solid var(--app-primary-border);
 		border-radius: 10px;
-		background: var(--white);
-		color: var(--navy);
+		background: var(--app-surface);
+		color: var(--app-text);
 		font-size: 13px;
 		font-weight: 700;
 		text-decoration: none;
@@ -189,8 +189,8 @@
 	}
 
 	.edit-button:hover {
-		border-color: #1b2e55;
-		background: var(--soft);
+		border-color: var(--app-primary-hover);
+		background: var(--app-surface-soft);
 	}
 
 	.back-link {
@@ -198,7 +198,7 @@
 		align-items: center;
 		min-height: 44px;
 		padding: 4px 2px;
-		color: var(--navy-soft);
+		color: var(--app-link);
 		font-size: 13px;
 		font-weight: 600;
 		text-decoration: underline;
@@ -208,13 +208,13 @@
 	.print-hint {
 		max-width: 52rem;
 		margin: -4px 0 0;
-		color: var(--muted-strong);
+		color: var(--app-muted-strong);
 		font-size: 12.5px;
 		line-height: 1.5;
 	}
 
 	.print-hint strong {
-		color: var(--navy);
+		color: var(--app-text);
 		font-weight: 700;
 	}
 

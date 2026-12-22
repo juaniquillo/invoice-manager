@@ -35,6 +35,12 @@ Then open <http://localhost:5173/login> and sign in. Routes starting with `/admi
 
 The root route `/` is a public landing page built around a live preview of the actual invoice document components. Visitors can switch between the five templates and English/Spanish labels, read through the feature and workflow highlights, and use **Open workspace** (which leads to `/admin`, or `/login` when signed out).
 
+### Appearance and theme
+
+The application follows the operating system’s light/dark color scheme by default. A compact sun/moon switch in the landing header, login brand panel, and admin sidebar overrides the scheme for the current browser and stores the choice in `localStorage` under `invoice-manager-theme`. Toggling back to the system-matching scheme clears the override. The preference stays in sync across tabs and updates browser UI colors (`color-scheme`, `theme-color`, scrollbars, and native controls).
+
+Only the application chrome and forms change theme. Invoice documents, template thumbnails, draft/issued/void previews, and browser-printed PDFs always keep their light paper styling and colors.
+
 ### Admin area
 
 - `/admin` — overview with active client, issued invoice, draft invoice, and voided invoice counts, links to clients and invoices, plus the current state of the business profile.
@@ -125,7 +131,7 @@ All integration tests use temporary databases, random ports, and cleaned-up temp
 Run through these before relying on a new build:
 
 1. `npm run verify` passes.
-2. `npm run dev` → open `/` without signing in → switch templates and languages in the live preview → confirm labels/dates translate while typed sample text stays unchanged → Open workspace → sign in → Settings → Clients → create, search, edit, archive, and restore a client.
+2. `npm run dev` → open `/` without signing in → switch templates and languages in the live preview → confirm labels/dates translate while typed sample text stays unchanged → toggle light/dark theme from the header and confirm invoices stay on light paper → Open workspace → sign in → Settings → Clients → create, search, edit, archive, and restore a client.
 3. Settings → choose a default template from the preview cards → save.
 4. Settings → choose Spanish as the default invoice language → save → New invoice → confirm the draft starts in Spanish and its language card matches the default.
 5. New invoice → select a client → switch templates and languages → add two line items with decimals → add IVU → use **Save & preview** → verify the saved values, **DRAFT** or **BORRADOR** watermark, live business/client details, and **Edit draft** link → return to the editor.
@@ -232,7 +238,8 @@ Copyright (c) 2026 Juaniquillo.
 
 - `.github/workflows/ci.yml` — GitHub Actions workflow that lints and runs the full verification suite on pushes and pull requests.
 - `LICENSE` — MIT license text.
-- `src/routes/+layout.svelte` — root layout; imports the global styles and favicon.
+- `src/routes/+layout.svelte` — root layout; imports the global styles and favicon and initializes theme listeners.
+- `src/app.html` — document shell, including the early `color-scheme` meta and inline stored-theme bootstrap to prevent theme flashes.
 - `src/routes/+page.svelte` — public landing page with the live template/language invoice showcase, feature highlights, workflow, and local-first details.
 - `src/routes/login/` — sign-in form and its server action.
 - `src/routes/admin/+layout.server.ts` and `+layout.svelte` — protected admin shell, sidebar navigation, and sign-out form.
@@ -241,7 +248,8 @@ Copyright (c) 2026 Juaniquillo.
 - `src/routes/admin/clients/` — client list/search, new client, and edit/archive/restore routes.
 - `src/routes/admin/settings/` — business settings form, validation, and upsert action.
 - `src/hooks.server.ts` — route protection and loading the session into `event.locals`.
-- `src/app.css` — design tokens and global styles.
+- `src/app.css` — fixed invoice/brand palette, adaptive `light-dark()` app tokens, color-scheme mapping, global styles, and enforced light invoice/print surfaces.
+- `src/lib/theme.ts` — system-preference theme resolution, persistent override toggling, cross-tab sync, and browser color updates.
 - `src/lib/invoices.ts` — shared invoice form types, limits, template and language metadata, English/Spanish document label registry, number/date parsers, invoice-number helpers, cent-based calculations, and formatting helpers including localized long dates.
 - `src/lib/server/invoices.ts` — invoice form reading, server-side validation, client options, and database-to-form mapping.
 - `src/lib/server/invoice-documents.ts` — shared document data builder and line-item loader used by both draft and issued previews.
@@ -251,6 +259,7 @@ Copyright (c) 2026 Juaniquillo.
 - `src/lib/components/TemplatePicker.svelte` — accessible radio-card picker with mini template previews, descriptions, selected state, and responsive layout.
 - `src/lib/components/TemplatePreview.svelte` — lightweight CSS schematic previews for the five template designs.
 - `src/lib/components/LanguagePicker.svelte` — accessible radio-card picker for English and Spanish invoice labels and dates.
+- `src/lib/components/ThemeToggle.svelte` — accessible two-state sun/moon switch that overrides or restores the system color scheme.
 - `src/lib/components/ShowcaseInvoice.svelte` — landing-page live preview that switches templates and document language using element-scoped view transitions with a reduced-motion fallback.
 - `src/lib/components/InvoiceDocument.svelte` — chooses the invoice template from the saved template ID, with Classic as the safe fallback.
 - `src/lib/components/InvoicePreview.svelte` — shared document preview wrapper with the **VOID**/**DRAFT** watermark overlay used by draft and issued previews.

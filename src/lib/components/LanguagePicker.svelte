@@ -92,9 +92,9 @@
 		height: 100%;
 		min-height: 76px;
 		padding: 12px 14px;
-		border: 1.5px solid var(--line);
+		border: 1.5px solid var(--app-border);
 		border-radius: 13px;
-		background: var(--white);
+		background: var(--app-surface);
 		transition:
 			border-color 0.15s ease,
 			box-shadow 0.15s ease,
@@ -102,20 +102,20 @@
 	}
 
 	.option:hover .card {
-		border-color: #8a98ad;
-		box-shadow: 0 8px 20px rgb(20 33 61 / 8%);
+		border-color: var(--app-border-hover);
+		box-shadow: var(--app-shadow-sm);
 	}
 
 	.option.selected .card {
-		border-color: var(--navy);
-		background: #fcfdff;
+		border-color: var(--app-primary);
+		background: var(--app-surface-tint);
 		box-shadow:
-			0 0 0 2px rgb(20 33 61 / 9%),
-			0 10px 24px rgb(20 33 61 / 12%);
+			0 0 0 2px color-mix(in oklab, var(--app-primary) 12%, transparent),
+			var(--app-shadow-md);
 	}
 
 	.option input:focus-visible + .card {
-		outline: 3px solid var(--focus);
+		outline: 3px solid var(--app-focus);
 		outline-offset: 3px;
 	}
 
@@ -127,7 +127,7 @@
 
 	.option-name {
 		display: block;
-		color: var(--navy);
+		color: var(--app-text);
 		font-size: 13px;
 		font-weight: 700;
 		line-height: 1.3;
@@ -135,7 +135,7 @@
 
 	.option-desc {
 		display: block;
-		color: var(--muted-strong);
+		color: var(--app-muted-strong);
 		font-size: 11.5px;
 		line-height: 1.45;
 	}
@@ -144,8 +144,8 @@
 		flex: none;
 		padding: 7px 10px;
 		border-radius: 8px;
-		background: var(--soft);
-		color: var(--muted-strong);
+		background: var(--app-surface-soft);
+		color: var(--app-muted-strong);
 		font-family: var(--font-serif);
 		font-size: 12px;
 		font-style: italic;
@@ -154,8 +154,8 @@
 	}
 
 	.option.selected .sample {
-		background: var(--gold-soft);
-		color: var(--gold-ink);
+		background: var(--app-gold-soft);
+		color: var(--app-gold-ink);
 		font-style: normal;
 		font-weight: 600;
 	}
@@ -169,9 +169,9 @@
 		width: 22px;
 		height: 22px;
 		border-radius: 50%;
-		background: var(--navy);
-		box-shadow: 0 0 0 3px var(--white);
-		color: var(--white);
+		background: var(--app-primary);
+		box-shadow: 0 0 0 3px var(--app-surface);
+		color: var(--app-primary-text);
 		font-size: 12px;
 		font-weight: 800;
 		line-height: 1;
