@@ -52,7 +52,8 @@ export const INVOICE_LIMITS = {
 	itemCount: 100,
 	quantityChars: 16,
 	unitPriceChars: 18,
-	taxRateChars: 6
+	taxRateChars: 6,
+	voidReason: 300
 } as const;
 
 /** 1,000,000.000 units, stored as 1,000,000,000 thousandths. */

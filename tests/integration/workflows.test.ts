@@ -129,11 +129,11 @@ async function saveDraft(baseUrl: string, cookie: string, id: number, options: D
 	});
 }
 
-async function issueDraft(baseUrl: string, cookie: string, id: number) {
+async function issueDraft(baseUrl: string, cookie: string, id: number, confirmed = true) {
 	return httpRequest(baseUrl, `/admin/invoices/${id}/edit?/issue`, {
 		method: 'POST',
 		cookie,
-		form: formEntries([])
+		form: formEntries(confirmed ? [['confirmIssue', 'yes']] : [])
 	});
 }
 
@@ -759,6 +759,316 @@ test('issuing: numbering, templates, archived clients, no-items, and concurrency
 
 			assert.equal(settingsRow(db).issuer_name, 'Juaniquillo Studio');
 			assert.equal(settingsRow(db).invoice_prefix, 'JQ');
+		} finally {
+			db.close();
+		}
+	});
+});
+
+test('issue confirmation, voiding, and replacement draft workflow', async () => {
+	await withTestApp(async ({ baseUrl, databasePath }) => {
+		const { cookie } = await login(baseUrl);
+		const db = new Database(databasePath, { readonly: true });
+		const allInvoices = () =>
+			(db.prepare('select id from invoices order by id').all() as Array<{ id: number }>).map(
+				(row) => row.id
+			);
+
+		try {
+			let response = await postSettings(baseUrl, cookie, 'studio');
+			assert.equal(response.status, 200);
+
+			const richEntries = formEntries([
+				['clientId', '1'],
+				['template', 'editorial'],
+				['statusLabel', 'Deposit · 50%'],
+				['issueDate', '2026-12-21'],
+				['dueDateLabel', 'Due in 30 days'],
+				['taxMode', 'tax'],
+				['taxRate', '11.5'],
+				['terms', '50% deposit on signing.\nSecond line.'],
+				['paymentInstructions', 'ACH or bank transfer.'],
+				['notes', 'Thank you for your business.'],
+				['balanceEnabled', 'on'],
+				['balanceLabel', 'Balance on delivery'],
+				['balanceAmount', '1,000.00'],
+				['itemTitle', 'Design sprint'],
+				['itemDescription', 'Discovery and wireframes\nTwo workshops'],
+				['itemQuantity', '1.5'],
+				['itemUnitPrice', '1,000.00'],
+				['itemTitle', 'Hosting'],
+				['itemDescription', ''],
+				['itemQuantity', '12'],
+				['itemUnitPrice', '25.50']
+			]);
+			response = await httpRequest(baseUrl, '/admin/invoices/new?/save', {
+				method: 'POST',
+				cookie,
+				form: richEntries
+			});
+			assert.equal(response.location, '/admin/invoices/2/edit?notice=created');
+
+			response = await httpRequest(baseUrl, '/admin/invoices/2/edit', { cookie });
+			const detailsTag = response.text.match(/<details[^>]*class="issue-confirm[^"]*"[^>]*>/)?.[0];
+			assert.ok(detailsTag);
+			assert.doesNotMatch(detailsTag, /\bopen\b/);
+			assert.match(response.text, /Review and issue invoice/);
+			assert.match(response.text, /Permanent action:/);
+			assert.match(response.text, /name="confirmIssue"/);
+			assert.match(response.text, /value="yes"/);
+			assert.match(response.text, /Yes, issue and lock invoice/);
+
+			response = await issueDraft(baseUrl, cookie, 2, false);
+			assert.equal(response.status, 303);
+			assert.equal(response.location, '/admin/invoices/2/edit?notice=confirm-required');
+			assert.equal(invoiceRow(db, 2)!.status, 'draft');
+			assert.equal(invoiceRow(db, 2)!.number, null);
+			assert.equal(invoiceRow(db, 2)!.issued_at, null);
+
+			response = await httpRequest(baseUrl, '/admin/invoices/2/edit?notice=confirm-required', {
+				cookie
+			});
+			assert.equal(response.status, 200);
+			assert.match(response.text, /Confirm issuing before locking the invoice\./);
+			assert.match(response.text, /notice[^"]*warning/);
+
+			response = await issueDraft(baseUrl, cookie, 2, true);
+			assert.equal(response.status, 303);
+			assert.equal(response.location, '/admin/invoices/2?notice=issued');
+			assert.equal(invoiceRow(db, 2)!.status, 'issued');
+			assert.equal(invoiceRow(db, 2)!.number, 'JQ-2026-001');
+			assert.equal(invoiceRow(db, 2)!.voided_at, null);
+
+			response = await httpRequest(baseUrl, '/admin/invoices/2', { cookie });
+			assert.equal(response.status, 200);
+			assert.match(response.text, /Issued invoice/);
+			assert.match(response.text, /Void this invoice/);
+			assert.match(response.text, /action="\?\/void"/);
+			assert.doesNotMatch(response.text, /Create replacement draft/);
+			assert.doesNotMatch(response.text, /class="void-overlay/);
+
+			response = await httpRequest(baseUrl, '/admin/invoices/2?/duplicate', {
+				method: 'POST',
+				cookie,
+				form: formEntries([])
+			});
+			assert.equal(response.status, 303);
+			assert.equal(response.location, '/admin/invoices/2?notice=void-first');
+			assert.deepEqual(allInvoices(), [1, 2]);
+
+			response = await httpRequest(baseUrl, '/admin/invoices/2?notice=void-first', { cookie });
+			assert.equal(response.status, 200);
+			assert.match(response.text, /Void this invoice before creating a replacement draft\./);
+			assert.match(response.text, /notice[^"]*warning/);
+
+			response = await httpRequest(baseUrl, '/admin/invoices/2?/void', {
+				method: 'POST',
+				cookie,
+				form: formEntries([['voidReason', 'x'.repeat(301)]])
+			});
+			assert.equal(response.status, 303);
+			assert.equal(response.location, '/admin/invoices/2?notice=reason-too-long');
+			assert.equal(invoiceRow(db, 2)!.voided_at, null);
+
+			const issuedSnapshot = JSON.stringify(invoiceRow(db, 2)!.issuer_snapshot);
+			const issuedClientSnapshot = JSON.stringify(invoiceRow(db, 2)!.client_snapshot);
+			const issuedItems = itemRows(db, 2);
+
+			response = await httpRequest(baseUrl, '/admin/invoices/2?/void', {
+				method: 'POST',
+				cookie,
+				form: formEntries([['voidReason', '  Issued   by mistake  ']])
+			});
+			assert.equal(response.status, 303);
+			assert.equal(response.location, '/admin/invoices/2?notice=voided');
+
+			const voided = invoiceRow(db, 2)!;
+			assert.ok(Number.isSafeInteger(voided.voided_at));
+			assert.equal(voided.void_reason, 'Issued by mistake');
+			assert.equal(voided.number, 'JQ-2026-001');
+			assert.equal(voided.status, 'issued');
+			assert.equal(voided.template, 'editorial');
+			assert.equal(voided.total_cents, 201369);
+			assert.equal(JSON.stringify(voided.issuer_snapshot), issuedSnapshot);
+			assert.equal(JSON.stringify(voided.client_snapshot), issuedClientSnapshot);
+			assert.deepEqual(itemRows(db, 2), issuedItems);
+
+			response = await httpRequest(baseUrl, '/admin/invoices/2?notice=voided', { cookie });
+			assert.equal(response.status, 200);
+			assert.match(response.text, /Voided invoice/);
+			assert.match(response.text, /Invoice voided\. Its number is kept for records\./);
+			assert.match(response.text, /Void reason:/);
+			assert.match(response.text, /Issued by mistake/);
+			assert.match(response.text, /class="void-overlay/);
+			assert.match(response.text, />VOID</);
+			assert.match(response.text, /Download voided copy/);
+			assert.match(response.text, /Create replacement draft/);
+			assert.match(response.text, /action="\?\/duplicate"/);
+			assert.doesNotMatch(response.text, /Void this invoice/);
+			assert.doesNotMatch(response.text, /action="\?\/void"/);
+			assert.match(response.text, /data-template="editorial"/);
+
+			response = await httpRequest(baseUrl, '/admin/invoices/2?/void', {
+				method: 'POST',
+				cookie,
+				form: formEntries([])
+			});
+			assert.equal(response.status, 303);
+			assert.equal(response.location, '/admin/invoices/2?notice=already-voided');
+
+			response = await httpRequest(baseUrl, '/admin/invoices/2/edit?/delete', {
+				method: 'POST',
+				cookie,
+				form: formEntries([])
+			});
+			assert.equal(response.status, 303);
+			assert.equal(response.location, '/admin/invoices/2?notice=locked');
+			assert.equal(invoiceRow(db, 2)!.number, 'JQ-2026-001');
+
+			response = await httpRequest(baseUrl, '/admin/invoices/2/edit', { cookie });
+			assert.equal(response.status, 303);
+			assert.equal(response.location, '/admin/invoices/2?notice=locked');
+
+			response = await httpRequest(baseUrl, '/admin/invoices?status=issued', { cookie });
+			assert.equal(response.status, 200);
+			assert.match(response.text, /HDLC-2026-001/);
+			assert.doesNotMatch(response.text, /JQ-2026-001/);
+			assert.match(response.text, /1 invoice/);
+
+			response = await httpRequest(baseUrl, '/admin/invoices?status=voided', { cookie });
+			assert.equal(response.status, 200);
+			assert.match(response.text, /Voided invoices/);
+			assert.match(response.text, /JQ-2026-001/);
+			assert.match(response.text, /Voided/);
+			assert.match(response.text, /1 invoice/);
+
+			response = await httpRequest(baseUrl, '/admin', { cookie });
+			assert.equal(response.status, 200);
+			assert.match(response.text, /Issued invoices[\s\S]*?stat-value[^>]*>1</);
+			assert.match(response.text, /Voided invoices[\s\S]*?stat-value[^>]*>1</);
+
+			response = await createDraft(baseUrl, cookie, { template: 'classic' });
+			assert.equal(response.location, '/admin/invoices/3/edit?notice=created');
+			response = await httpRequest(baseUrl, '/admin/invoices/3?/void', {
+				method: 'POST',
+				cookie,
+				form: formEntries([])
+			});
+			assert.equal(response.status, 303);
+			assert.equal(response.location, '/admin/invoices/3/edit');
+			assert.equal(invoiceRow(db, 3)!.voided_at, null);
+			assert.equal(invoiceRow(db, 3)!.status, 'draft');
+
+			response = await httpRequest(baseUrl, '/admin/invoices/3?/duplicate', {
+				method: 'POST',
+				cookie,
+				form: formEntries([])
+			});
+			assert.equal(response.status, 303);
+			assert.equal(response.location, '/admin/invoices/3/edit');
+
+			response = await httpRequest(baseUrl, '/admin/invoices/2?/duplicate', {
+				method: 'POST',
+				cookie,
+				form: formEntries([])
+			});
+			assert.equal(response.status, 303);
+			assert.equal(response.location, '/admin/invoices/4/edit?notice=duplicated');
+
+			const replacement = invoiceRow(db, 4)!;
+			assert.equal(replacement.status, 'draft');
+			assert.equal(replacement.number, null);
+			assert.equal(replacement.client_id, 1);
+			assert.equal(replacement.template, 'editorial');
+			assert.equal(replacement.status_label, 'Deposit · 50%');
+			assert.equal(replacement.issue_date, '2026-12-21');
+			assert.equal(replacement.due_date_label, 'Due in 30 days');
+			assert.equal(replacement.currency, 'USD');
+			assert.equal(replacement.tax_rate_bps, 1150);
+			assert.equal(replacement.subtotal_cents, 180600);
+			assert.equal(replacement.tax_cents, 20769);
+			assert.equal(replacement.total_cents, 201369);
+			assert.equal(replacement.balance_label, 'Balance on delivery');
+			assert.equal(replacement.balance_cents, 100000);
+			assert.equal(replacement.terms, '50% deposit on signing.\nSecond line.');
+			assert.equal(replacement.payment_instructions, 'ACH or bank transfer.');
+			assert.equal(replacement.notes, 'Thank you for your business.');
+			assert.equal(replacement.issuer_snapshot, null);
+			assert.equal(replacement.client_snapshot, null);
+			assert.equal(replacement.issued_at, null);
+			assert.equal(replacement.voided_at, null);
+			assert.equal(replacement.void_reason, '');
+
+			const replacementItems = itemRows(db, 4);
+			assert.equal(replacementItems.length, 2);
+			assert.deepEqual(
+				replacementItems.map((item) => ({
+					position: item.position,
+					title: item.title,
+					description: item.description,
+					quantityMilli: item.quantity_milli,
+					unitPriceCents: item.unit_price_cents,
+					amountCents: item.amount_cents
+				})),
+				issuedItems.map((item) => ({
+					position: item.position,
+					title: item.title,
+					description: item.description,
+					quantityMilli: item.quantity_milli,
+					unitPriceCents: item.unit_price_cents,
+					amountCents: item.amount_cents
+				}))
+			);
+
+			response = await httpRequest(baseUrl, '/admin/invoices/2', { cookie });
+			assert.equal(response.status, 200);
+			assert.equal(invoiceRow(db, 2)!.number, 'JQ-2026-001');
+			assert.equal(invoiceRow(db, 2)!.void_reason, 'Issued by mistake');
+			assert.deepEqual(itemRows(db, 2), issuedItems);
+
+			response = await httpRequest(baseUrl, '/admin/invoices/4/edit?notice=duplicated', {
+				cookie
+			});
+			assert.equal(response.status, 200);
+			assert.match(
+				response.text,
+				/Replacement draft created from the voided invoice\. Review it, then issue it when ready\./
+			);
+			assert.equal(isChecked(response.text, 'template', 'editorial'), true);
+			assert.match(response.text, /value="Design sprint"/);
+
+			response = await issueDraft(baseUrl, cookie, 4, true);
+			assert.equal(response.status, 303);
+			assert.equal(response.location, '/admin/invoices/4?notice=issued');
+			assert.equal(invoiceRow(db, 4)!.status, 'issued');
+			assert.equal(invoiceRow(db, 4)!.number, 'JQ-2026-002');
+			assert.equal(invoiceRow(db, 4)!.template, 'editorial');
+			assert.equal(invoiceRow(db, 4)!.voided_at, null);
+
+			response = await httpRequest(baseUrl, '/admin/invoices/4?notice=issued', { cookie });
+			assert.equal(response.status, 200);
+			assert.match(response.text, /JQ-2026-002/);
+			assert.match(response.text, /data-template="editorial"/);
+			assert.doesNotMatch(response.text, /class="void-overlay/);
+
+			response = await httpRequest(baseUrl, '/admin', { cookie });
+			assert.equal(response.status, 200);
+			assert.match(response.text, /Issued invoices[\s\S]*?stat-value[^>]*>2</);
+			assert.match(response.text, /Draft invoices[\s\S]*?stat-value[^>]*>1</);
+			assert.match(response.text, /Voided invoices[\s\S]*?stat-value[^>]*>1</);
+
+			response = await httpRequest(baseUrl, '/admin/invoices/999?/void', {
+				method: 'POST',
+				cookie,
+				form: formEntries([])
+			});
+			assert.equal(response.status, 404);
+			response = await httpRequest(baseUrl, '/admin/invoices/999?/duplicate', {
+				method: 'POST',
+				cookie,
+				form: formEntries([])
+			});
+			assert.equal(response.status, 404);
 		} finally {
 			db.close();
 		}

@@ -54,6 +54,13 @@
 					<span class="stat-note">Still editable</span>
 				</dd>
 			</div>
+			<div class="stat-card">
+				<dt>Voided invoices</dt>
+				<dd>
+					<span class="stat-value">{data.stats.voidedInvoices}</span>
+					<span class="stat-note">Retained for records</span>
+				</dd>
+			</div>
 		</dl>
 	</section>
 

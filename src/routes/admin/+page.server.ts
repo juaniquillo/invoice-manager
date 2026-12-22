@@ -1,4 +1,4 @@
-import { count, eq, isNull } from 'drizzle-orm';
+import { and, count, eq, isNotNull, isNull } from 'drizzle-orm';
 import { redirect } from '@sveltejs/kit';
 import { clearSessionCookie, invalidateSession } from '../../lib/server/auth';
 import { db } from '../../lib/server/db/index';
@@ -11,17 +11,27 @@ export const load: PageServerLoad = () => {
 		db.select({ value: count() }).from(clients).where(isNull(clients.archivedAt)).get()?.value ?? 0;
 
 	const issuedInvoices =
-		db.select({ value: count() }).from(invoices).where(eq(invoices.status, 'issued')).get()
-			?.value ?? 0;
+		db
+			.select({ value: count() })
+			.from(invoices)
+			.where(and(eq(invoices.status, 'issued'), isNull(invoices.voidedAt)))
+			.get()?.value ?? 0;
 
 	const draftInvoices =
 		db.select({ value: count() }).from(invoices).where(eq(invoices.status, 'draft')).get()?.value ??
 		0;
 
+	const voidedInvoices =
+		db
+			.select({ value: count() })
+			.from(invoices)
+			.where(and(eq(invoices.status, 'issued'), isNotNull(invoices.voidedAt)))
+			.get()?.value ?? 0;
+
 	const business = getBusinessSettings();
 
 	return {
-		stats: { activeClients, issuedInvoices, draftInvoices },
+		stats: { activeClients, issuedInvoices, draftInvoices, voidedInvoices },
 		profileReady: isBusinessProfileReady(business),
 		invoicePrefix: business.invoicePrefix
 	};

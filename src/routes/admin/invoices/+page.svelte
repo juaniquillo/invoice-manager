@@ -10,16 +10,18 @@
 	const statusFilters = [
 		{ value: 'all', label: 'All' },
 		{ value: 'draft', label: 'Drafts' },
-		{ value: 'issued', label: 'Issued' }
+		{ value: 'issued', label: 'Issued' },
+		{ value: 'voided', label: 'Voided' }
 	] as const;
 
-	function filterQuery(status: 'all' | 'draft' | 'issued'): '' | `?${string}` {
+	function filterQuery(status: 'all' | 'draft' | 'issued' | 'voided'): '' | `?${string}` {
 		return status === 'all' ? '' : `?status=${status}`;
 	}
 
 	function listHeading(): string {
 		if (data.status === 'draft') return 'Draft invoices';
 		if (data.status === 'issued') return 'Issued invoices';
+		if (data.status === 'voided') return 'Voided invoices';
 		return 'All invoices';
 	}
 
@@ -64,10 +66,14 @@
 	<span class="date">{invoice.issueDateLabel}</span>
 	<span class="total">{invoice.totalFormatted}</span>
 	<span class="row-meta">
-		<span class="status-badge" class:draft={invoice.status === 'draft'}>
-			{invoice.status === 'draft' ? 'Draft' : 'Issued'}
+		<span
+			class="status-badge"
+			class:draft={invoice.state === 'draft'}
+			class:voided={invoice.state === 'voided'}
+		>
+			{invoice.state === 'draft' ? 'Draft' : invoice.state === 'voided' ? 'Voided' : 'Issued'}
 		</span>
-		{#if invoice.status === 'draft'}
+		{#if invoice.state === 'draft'}
 			<span class="edit-label">Edit</span>
 		{:else}
 			<span class="edit-label">Download</span>
@@ -82,7 +88,8 @@
 			<h1>Invoices</h1>
 			<p class="lede">
 				Prepare drafts, refine line items, and keep every invoice in one place. Drafts stay editable
-				and unnumbered until you issue them; issued invoices are locked and ready to download.
+				and unnumbered until you issue them; issued invoices are locked and ready to download;
+				voided invoices stay on record without reusing their numbers.
 			</p>
 		</div>
 
@@ -138,6 +145,9 @@
 						Once you issue a draft, its number is assigned and it appears here ready to download.
 					</p>
 					<a class="secondary-link" href={resolve('/admin/invoices?status=draft')}> View drafts </a>
+				{:else if data.status === 'voided'}
+					<p class="empty-title">No voided invoices.</p>
+					<p>Voided invoices remain here with their numbers and saved details kept for records.</p>
 				{:else}
 					<p class="empty-title">No invoices yet.</p>
 					<p>Create your first draft, add line items, and save it as you go.</p>
@@ -148,11 +158,16 @@
 			<ul class="invoice-list" role="list">
 				{#each data.invoices as invoice (invoice.id)}
 					{@const rowHref =
-						invoice.status === 'draft'
+						invoice.state === 'draft'
 							? resolve('/admin/invoices/[id]/edit', { id: String(invoice.id) })
 							: resolve('/admin/invoices/[id]', { id: String(invoice.id) })}
 					<li>
-						<a class="invoice-row" class:issued-row={invoice.status === 'issued'} href={rowHref}>
+						<a
+							class="invoice-row"
+							class:issued-row={invoice.state !== 'draft'}
+							class:voided-row={invoice.state === 'voided'}
+							href={rowHref}
+						>
 							{@render invoiceRow(invoice)}
 						</a>
 					</li>
@@ -371,6 +386,11 @@
 		color: var(--navy-soft);
 	}
 
+	.voided-row .doc-icon {
+		background: #fef3f2;
+		color: #b42318;
+	}
+
 	.identity,
 	.client {
 		display: grid;
@@ -442,6 +462,12 @@
 		border-color: #f0d58a;
 		background: var(--gold-soft);
 		color: var(--gold-ink);
+	}
+
+	.status-badge.voided {
+		border-color: #fecdca;
+		background: #fef3f2;
+		color: #b42318;
 	}
 
 	.edit-label {

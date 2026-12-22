@@ -131,6 +131,8 @@ export const invoices = sqliteTable(
 		issuerSnapshot: text('issuer_snapshot', { mode: 'json' }).$type<IssuerSnapshot>(),
 		clientSnapshot: text('client_snapshot', { mode: 'json' }).$type<ClientSnapshot>(),
 		issuedAt: integer('issued_at', { mode: 'timestamp_ms' }),
+		voidedAt: integer('voided_at', { mode: 'timestamp_ms' }),
+		voidReason: text('void_reason').notNull().default(''),
 		createdAt: createdAtColumn(),
 		updatedAt: updatedAtColumn()
 	},

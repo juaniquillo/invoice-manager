@@ -25,6 +25,14 @@ const NOTICES = {
 	'no-items': {
 		text: 'Add at least one line item before issuing this draft.',
 		tone: 'warning'
+	},
+	'confirm-required': {
+		text: 'Confirm issuing before locking the invoice.',
+		tone: 'warning'
+	},
+	duplicated: {
+		text: 'Replacement draft created from the voided invoice. Review it, then issue it when ready.',
+		tone: 'success'
 	}
 } as const;
 
@@ -170,8 +178,13 @@ export const actions: Actions = {
 		};
 	},
 
-	issue: ({ params }) => {
+	issue: async ({ params, request }) => {
 		const id = parseInvoiceId(params.id);
+		const formData = await request.formData();
+		if (formData.get('confirmIssue') !== 'yes') {
+			redirect(303, `/admin/invoices/${id}/edit?notice=confirm-required`);
+		}
+
 		const result = issueInvoice(id);
 
 		if (result.status === 'not-found') {

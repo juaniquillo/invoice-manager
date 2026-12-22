@@ -33,11 +33,12 @@ Then open <http://localhost:5173/login> and sign in. Routes starting with `/admi
 
 ### Admin area
 
-- `/admin` — overview with active client, issued invoice, and draft invoice counts, links to clients and invoices, plus the current state of the business profile.
-- `/admin/invoices` — invoice list with All, Drafts, and Issued filters. Drafts show their current total and link to the editor; issued invoices link to their locked preview and download page.
+- `/admin` — overview with active client, issued invoice, draft invoice, and voided invoice counts, links to clients and invoices, plus the current state of the business profile.
+- `/admin/invoices` — invoice list with All, Drafts, Issued, and Voided filters. Drafts show their current total and link to the editor; issued and voided invoices link to their locked preview and download page.
 - `/admin/invoices/new` and `/admin/invoices/[id]/edit` — draft editor with active client selection, a visual invoice template picker with preview cards, multiple line items, tax (IVU) treatment, an optional balance reminder, terms, payment instructions, and notes. The totals preview updates as you type; the server recalculates and stores every amount in cents. Drafts can switch templates and be permanently deleted from the edit page until they are issued.
-- **Issuing a draft:** the edit page includes an **Issue and lock invoice** card. It is disabled while the business profile still uses placeholder issuer details, with a link to Settings; the server action enforces the same check. Issuing assigns the next `{prefix}-{YYYY}-{NNN}` number, recalculates totals from the stored line items, freezes issuer/client snapshots, and locks the draft. Issued invoices keep their stored template, and their line items, text, and dates can no longer be changed.
-- `/admin/invoices/[id]` — read-only preview for an issued invoice, rendered with that invoice’s stored template. **Download PDF** opens the browser print dialog, where saving as PDF keeps the original layout without adding another PDF library to the app. The page renders the frozen issuer/client snapshots and stored line items, so later settings, client, or default-template edits never change an issued copy.
+- **Issuing a draft:** the edit page includes an **Issue invoice** card with a permanent-action warning. **Review and issue invoice…** expands a confirmation panel explaining that issuing assigns the next `{prefix}-{YYYY}-{NNN}` number, freezes totals and snapshots, and locks the draft against editing, saving, deleting, and re-issuing. The server action also requires the confirmation value. After issuing, issuing cannot be undone; the only correction path is voiding and creating a replacement draft.
+- `/admin/invoices/[id]` — read-only preview for an issued or voided invoice, rendered with that invoice’s stored template. **Download PDF** (or **Download voided copy**) opens the browser print dialog, where saving as PDF keeps the original layout without adding another PDF library to the app. The page renders the frozen issuer/client snapshots and stored line items, so later settings, client, or default-template edits never change an issued copy.
+- **Voiding and replacement:** an issued preview includes a **Void this invoice** card with an optional reason. Voiding keeps the number, saved details, snapshots, and line items permanently but marks the invoice not valid for payment, excludes it from issued counts, adds it to the Voided filter, and stamps the preview/PDF with a prominent **VOID** watermark. **Create replacement draft** copies the voided invoice into a new unnumbered, editable draft; the original remains voided and its number stays used. The replacement receives the next available number when issued.
 - `/admin/clients` — searchable client list with Active, Archived, and All filters. Clients can be created, edited, archived, and restored. Archiving hides a client from the active list without breaking invoice history.
 - `/admin/clients/new` and `/admin/clients/[id]/edit` — client details form with server-side validation, inline errors, and progressive enhancement.
 - `/admin/settings` — issuer details (business name, address, contact line, tax ID line, footer name), the invoice number prefix (defaults to `JQ`), and the default invoice template (defaults to `Classic`). Settings apply to new drafts; drafts can override the template, and already-issued invoices keep their frozen snapshots, numbers, and templates.
@@ -58,7 +59,7 @@ The admin shell is a nested layout: it renders the sidebar navigation, indicates
 
 Clients are archived rather than permanently deleted, so existing invoices never lose their client record. Archived clients are hidden from the Active view but remain available under Archived and can be restored at any time. New drafts only offer active clients; an existing draft linked to a client that was later archived stays editable and keeps that client selectable.
 
-Drafts stay unnumbered and editable until they are issued. Issued invoices are read-only: their edit route redirects to the locked preview, and server actions refuse to save or delete them. Issued invoices stay available from the invoice list so you can open the preview and download another PDF copy at any time. The preview uses a print stylesheet that hides the admin shell and lays the invoice out on a Letter page. Amounts are calculated on the server so the browser preview is never trusted as the source of truth.
+Drafts stay unnumbered and editable until they are issued. Issued invoices are read-only: their edit route redirects to the locked preview, and server actions refuse to save or delete them. Issued invoices stay available from the invoice list so you can open the preview and download another PDF copy at any time. Voided invoices remain permanently on record with a clear **VOID** watermark and never release their number back into the sequence. The preview uses a print stylesheet that hides the admin shell and lays the invoice out on a Letter page. Amounts are calculated on the server so the browser preview is never trusted as the source of truth.
 
 ## Scripts
 
@@ -98,7 +99,7 @@ Test coverage lives in:
 
 - `tests/unit/invoices.test.ts` — quantities, prices, tax, rounding, dates, numbering, and templates.
 - `tests/unit/backup-utils.test.ts` — backup filenames, directories, WAL-safe copies, and sidecar cleanup.
-- `tests/integration/workflows.test.ts` — client management, draft editor validation/calculations/templates, issuing, numbering, snapshots, concurrency, and lock enforcement.
+- `tests/integration/workflows.test.ts` — client management, draft editor validation/calculations/templates, issuing confirmation and profile gate, numbering, snapshots, concurrency, lock enforcement, voiding, replacement drafts, the VOID watermark, list filters, and dashboard counts.
 - `tests/integration/auth-server.test.ts` — local production login/logout, HTTP vs HTTPS cookie flags, launcher validation, and LAN mode.
 - `tests/integration/backup-restore.test.ts` — backup/restore roundtrip, safety backups, WAL/SHM cleanup, confirmation prompt, and invalid-backup rejection.
 
@@ -112,12 +113,13 @@ Run through these before relying on a new build:
 2. `npm run dev` → sign in → Settings → Clients → create, search, edit, archive, and restore a client.
 3. Settings → choose a default template from the preview cards → save.
 4. New invoice → select a client → switch templates → add two line items with decimals → add IVU → save, reload, and verify totals and values persist.
-5. Issue the draft → verify its number, template, frozen details, and lock → Download PDF and confirm the page layout.
+5. Issue the draft → confirm the warning panel and Cancel first → confirm issuing → verify its number, template, frozen details, and lock → Download PDF and confirm the page layout.
 6. Check all five templates in the issued preview and confirm each PDF prints on one page for a short invoice.
 7. Repeat the draft editor and preview on a narrow/mobile viewport; confirm there is no horizontal page overflow.
 8. On a trusted network: `npm run build && npm run start:lan` → open the printed URL on your phone → log in and open an issued invoice.
-9. Backup drill: `npm run db:backup` → confirm the `.sqlite` file exists → test restore only against a temporary or copied database.
-10. Confirm an issued invoice refuses edit, save, re-issue, and delete.
+9. On a temporary/copy database, void an issued test invoice with a reason → confirm the **VOID** watermark in preview and PDF → create a replacement draft → verify the original remains voided and the replacement gets the next number.
+10. Backup drill: `npm run db:backup` → confirm the `.sqlite` file exists → test restore only against a temporary or copied database.
+11. Confirm an issued invoice refuses edit, save, re-issue, and delete.
 
 ## Local production and phone access
 
@@ -191,7 +193,9 @@ npm run db:restore -- data/backups/invoices-20261221-153045.sqlite
 
 Amounts are stored in **cents** (integers). Quantities are stored in **thousandths of a unit** (`1.5` is stored as `1500`). Line amounts multiply thousandths by cents and round half-up to whole cents using integer arithmetic. Tax rates are stored in **basis points** (`11.5%` is `1150`); tax is rounded half-up in the same way. A draft stores its calculated subtotal, tax, and total, a null invoice number, and null issuer/client snapshots until it is issued.
 
-When an invoice is issued, the issuer and client details are copied onto the row as JSON snapshots so editing settings or a client later does not alter documents that have already been issued. Issuing runs in an immediate SQLite transaction: it rechecks the draft, profile readiness, and line items, recalculates subtotal/tax/total from the stored line amounts, and allocates the next number for the current prefix and the issue date’s year. Numbers are independent per prefix and year (`JQ-2026-001`, `JQ-2025-001`, `ABC-2026-001`); legacy formats such as `HDLC-2026-001` are ignored. The unique index on `invoices.number` is the final safety net against duplicates.
+When an invoice is issued, the issuer and client details are copied onto the row as JSON snapshots so editing settings or a client later does not alter documents that have already been issued. The issue action requires the confirmation field before calling the issuing transaction. Issuing then runs in an immediate SQLite transaction: it rechecks the draft, profile readiness, and line items, recalculates subtotal/tax/total from the stored line amounts, and allocates the next number for the current prefix and the issue date’s year. Numbers are independent per prefix and year (`JQ-2026-001`, `JQ-2025-001`, `ABC-2026-001`); legacy formats such as `HDLC-2026-001` are ignored. The unique index on `invoices.number` is the final safety net against duplicates.
+
+Voiding stores `voided_at` and an optional `void_reason` on the issued row. It never deletes the invoice, changes its number, or edits its snapshots/items, so voided invoices stay out of active issued counts while their numbers remain unavailable for reuse. Replacement drafts are copied in an immediate transaction with fresh item IDs, no number, and no snapshots.
 
 ## Authentication
 
@@ -216,6 +220,7 @@ When an invoice is issued, the issuer and client details are copied onto the row
 - `src/lib/invoices.ts` — shared invoice form types, limits, template metadata, number/date parsers, invoice-number helpers, cent-based calculations, and formatting helpers.
 - `src/lib/server/invoices.ts` — invoice form reading, server-side validation, client options, and database-to-form mapping.
 - `src/lib/server/issuing.ts` — transactional draft issuing, profile readiness gate, number allocation, total recalculation, and issuer/client snapshot freezing.
+- `src/lib/server/voiding.ts` — transactional voiding and replacement-draft cloning while preserving original numbers and records.
 - `src/lib/components/InvoiceForm.svelte` — reusable draft editor with bound fields, dynamic line items, tax and balance sections, live totals preview, and validation feedback.
 - `src/lib/components/TemplatePicker.svelte` — accessible radio-card picker with mini template previews, descriptions, selected state, and responsive layout.
 - `src/lib/components/TemplatePreview.svelte` — lightweight CSS schematic previews for the five template designs.
@@ -232,7 +237,7 @@ When an invoice is issued, the issuer and client details are copied onto the row
 - `src/lib/server/auth.ts`, `password.ts`, `email.ts` — sessions, password hashing, and email normalization.
 - `src/lib/server/settings.ts` — reads, saves, and checks the singleton business settings row and default invoice template.
 - `src/lib/server/db/` — database schema, connection, and client.
-- `drizzle/` — versioned SQL migrations. `0003_due_date_label_default.sql` updates the English due-date default while backing up and restoring `invoice_items` around SQLite’s table rebuild.
+- `drizzle/` — versioned SQL migrations. `0003_due_date_label_default.sql` updates the English due-date default while backing up and restoring `invoice_items` around SQLite’s table rebuild. `0004_invoice_voiding.sql` adds `voided_at` and `void_reason` to `invoices` without rebuilding the table.
 - `scripts/` — command-line tasks: `seed.ts`, `create-admin.ts`, `backup.ts`, `restore.ts`, `backup-utils.ts`, and `start-server.mjs`.
 - `tests/` — unit and integration tests using Node’s built-in test runner via `tsx`.
 - `data/` — local data ignored by Git, including `data/backups/`.

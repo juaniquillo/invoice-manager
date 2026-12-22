@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { tick } from 'svelte';
 	import InvoiceForm from '#lib/components/InvoiceForm.svelte';
 	import type { InvoiceFormErrors } from '../../../../../lib/invoices';
 	import type { ActionData, PageData } from './$types';
@@ -10,6 +11,15 @@
 	const values = $derived(form?.values ?? data.values);
 	const errors = $derived(form?.errors ?? emptyErrors);
 	const settingsHref = resolve('/admin/settings');
+
+	let issueConfirmOpen = $state(false);
+	let issueSummary: HTMLElement | undefined = $state();
+
+	async function cancelIssue() {
+		issueConfirmOpen = false;
+		await tick();
+		issueSummary?.focus();
+	}
 </script>
 
 <svelte:head>
@@ -49,17 +59,43 @@
 		<h2 id="issue-invoice-title">Issue invoice</h2>
 
 		{#if data.businessProfileReady}
-			<p>
-				Issuing assigns the next number in the
-				<strong>{data.invoicePrefix}-{data.issueYear}-###</strong> sequence and locks this draft. You
-				can still preview and download it afterward, but it can no longer be edited or deleted.
-			</p>
+			<div class="issue-warning" role="note">
+				<p>
+					<strong>Permanent action:</strong> Issuing assigns the next number in the
+					<strong>{data.invoicePrefix}-{data.issueYear}-###</strong> sequence and locks this draft immediately.
+					Afterward it cannot be edited, saved, deleted, or issued again.
+				</p>
+			</div>
 			<p class="issue-note">
-				Only saved values are issued. Save the draft first if you changed anything above.
+				Only saved values are issued. Save the draft first if you changed anything above. If you
+				find a mistake after issuing, you can void it and create a replacement draft, but the
+				original number stays used.
 			</p>
-			<form method="POST" action="?/issue" aria-labelledby="issue-invoice-title">
-				<button type="submit" class="issue-button">Issue and lock invoice</button>
-			</form>
+
+			<details class="issue-confirm" bind:open={issueConfirmOpen}>
+				<summary class="issue-summary" bind:this={issueSummary}>Review and issue invoice…</summary>
+				<div class="confirm-panel">
+					<p class="confirm-title" id="issue-confirm-title">Confirm issuing</p>
+					<p>
+						This assigns the next number in the
+						<strong>{data.invoicePrefix}-{data.issueYear}-###</strong> sequence, freezes the saved values,
+						and locks the invoice. This cannot be undone.
+					</p>
+					<p class="confirm-note">
+						After issuing, the only correction path is voiding it and creating a replacement draft
+						under a new number. The original number stays used.
+					</p>
+					<form method="POST" action="?/issue" aria-labelledby="issue-confirm-title">
+						<input type="hidden" name="confirmIssue" value="yes" />
+						<div class="confirm-actions">
+							<button type="submit" class="issue-button">Yes, issue and lock invoice</button>
+							<button type="button" class="cancel-issue-button" onclick={cancelIssue}>
+								Cancel
+							</button>
+						</div>
+					</form>
+				</div>
+			</details>
 		{:else}
 			<p>
 				Your business profile still uses placeholder issuer details. Add your business name in
@@ -211,6 +247,135 @@
 		margin-top: 8px;
 		color: var(--muted);
 		font-size: 12.5px;
+	}
+
+	.issue-warning {
+		margin-top: 14px;
+		padding: 12px 14px;
+		border: 1px solid #fedf89;
+		border-radius: 10px;
+		background: #fffaeb;
+	}
+
+	.issue-card .issue-warning p {
+		max-width: none;
+		margin: 0;
+		color: #93370d;
+		font-size: 13px;
+		line-height: 1.55;
+	}
+
+	.issue-card .issue-warning strong {
+		color: #7a2e0e;
+		white-space: normal;
+	}
+
+	.issue-confirm {
+		margin-top: 16px;
+	}
+
+	.issue-summary {
+		display: inline-flex;
+		align-items: center;
+		gap: 9px;
+		min-height: 44px;
+		padding: 10px 16px;
+		border: 1px solid var(--navy);
+		border-radius: 10px;
+		background: var(--navy);
+		box-shadow: 0 8px 18px rgb(20 33 61 / 15%);
+		color: var(--white);
+		font-size: 13px;
+		font-weight: 700;
+		list-style: none;
+		cursor: pointer;
+		user-select: none;
+	}
+
+	.issue-summary::-webkit-details-marker {
+		display: none;
+	}
+
+	.issue-summary::after {
+		content: '+';
+		font-size: 15px;
+		font-weight: 700;
+		line-height: 1;
+	}
+
+	.issue-confirm[open] .issue-summary::after {
+		content: '−';
+	}
+
+	.issue-confirm[open] .issue-summary {
+		background: #1b2e55;
+	}
+
+	.confirm-panel {
+		margin-top: 12px;
+		padding: 16px 18px;
+		border: 1px solid #f2b8b5;
+		border-radius: 12px;
+		background: #fff8f7;
+	}
+
+	.issue-card .confirm-panel p {
+		max-width: 68ch;
+		margin: 0;
+		color: #5f2120;
+		font-size: 13px;
+		line-height: 1.6;
+	}
+
+	.issue-card .confirm-panel .confirm-title {
+		margin-bottom: 6px;
+		color: #7a271a;
+		font-family: var(--font-serif);
+		font-size: 1.15rem;
+		font-weight: 700;
+		letter-spacing: -0.01em;
+		line-height: 1.25;
+	}
+
+	.issue-card .confirm-panel .confirm-note {
+		margin-top: 8px;
+		color: #7a3b36;
+		font-size: 12.5px;
+	}
+
+	.confirm-panel form {
+		margin-top: 14px;
+	}
+
+	.confirm-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 12px 16px;
+	}
+
+	.cancel-issue-button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 44px;
+		padding: 10px 16px;
+		border: 1px solid #9a6b67;
+		border-radius: 10px;
+		background: var(--white);
+		color: #5f2120;
+		font: inherit;
+		font-size: 13px;
+		font-weight: 700;
+		cursor: pointer;
+		transition:
+			background-color 0.15s ease,
+			border-color 0.15s ease;
+	}
+
+	.cancel-issue-button:hover {
+		border-color: #7a3b36;
+		background: #fff1ef;
 	}
 
 	.issue-card form,
