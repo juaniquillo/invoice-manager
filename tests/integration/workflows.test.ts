@@ -68,6 +68,7 @@ interface DraftOptions {
 	balanceAmount?: string;
 	taxLabel?: string;
 	language?: string;
+	preview?: boolean;
 }
 
 async function createDraft(baseUrl: string, cookie: string, options: DraftOptions = {}) {
@@ -81,7 +82,8 @@ async function createDraft(baseUrl: string, cookie: string, options: DraftOption
 		title = 'Consulting',
 		balanceAmount,
 		taxLabel = 'Draft',
-		language
+		language,
+		preview = false
 	} = options;
 	const items: Array<[string, string]> = [
 		['clientId', clientId],
@@ -100,6 +102,7 @@ async function createDraft(baseUrl: string, cookie: string, options: DraftOption
 	];
 	if (template !== null) items.splice(1, 0, ['template', template]);
 	if (language !== undefined) items.push(['language', language]);
+	if (preview) items.push(['intent', 'preview']);
 	if (balanceAmount) {
 		items.push(
 			['balanceEnabled', 'on'],
@@ -115,7 +118,13 @@ async function createDraft(baseUrl: string, cookie: string, options: DraftOption
 }
 
 async function saveDraft(baseUrl: string, cookie: string, id: number, options: DraftOptions = {}) {
-	const { template = 'classic', language, price = '50.00', title = 'Consulting' } = options;
+	const {
+		template = 'classic',
+		language,
+		price = '50.00',
+		title = 'Consulting',
+		preview = false
+	} = options;
 	const items: Array<[string, string]> = [
 		['clientId', '1'],
 		['template', template ?? 'classic'],
@@ -133,6 +142,7 @@ async function saveDraft(baseUrl: string, cookie: string, id: number, options: D
 		['itemUnitPrice', price]
 	];
 	if (language !== undefined) items.push(['language', language]);
+	if (preview) items.push(['intent', 'preview']);
 	return httpRequest(baseUrl, `/admin/invoices/${id}/edit?/save`, {
 		method: 'POST',
 		cookie,
@@ -463,6 +473,167 @@ test('draft editor: validation, calculations, template picker, saving, and delet
 			assert.equal(response.status, 404);
 			response = await httpRequest(baseUrl, '/admin/invoices/abc/edit', { cookie });
 			assert.equal(response.status, 404);
+		} finally {
+			db.close();
+		}
+	});
+});
+
+test('draft preview: save before previewing, watermark, live details, and access rules', async () => {
+	await withTestApp(async ({ baseUrl, databasePath }) => {
+		const { cookie } = await login(baseUrl);
+		const db = new Database(databasePath, { readonly: true });
+
+		try {
+			let response = await postSettings(baseUrl, cookie, 'classic', {
+				defaultInvoiceLanguage: 'es'
+			});
+			assert.equal(response.status, 200);
+
+			response = await httpRequest(baseUrl, '/admin/invoices/new', { cookie });
+			assert.equal(response.status, 200);
+			assert.match(response.text, /name="intent"/);
+			assert.match(response.text, /value="preview"/);
+			assert.match(response.text, /Save (?:&amp;|&) preview/);
+
+			response = await createDraft(baseUrl, cookie, {
+				template: null,
+				preview: true
+			});
+			assert.equal(response.status, 400);
+			assert.match(response.text, /Choose a valid invoice template\./);
+			assert.equal(invoiceRow(db, 2), undefined);
+
+			response = await createDraft(baseUrl, cookie, {
+				template: 'editorial',
+				language: 'es',
+				preview: true,
+				title: 'Design sprint',
+				price: '1000.00',
+				taxMode: 'tax',
+				taxRate: '11.5'
+			});
+			assert.equal(response.status, 303);
+			assert.equal(response.location, '/admin/invoices/2/preview');
+
+			let draft = invoiceRow(db, 2)!;
+			assert.equal(draft.status, 'draft');
+			assert.equal(draft.number, null);
+			assert.equal(draft.template, 'editorial');
+			assert.equal(draft.language, 'es');
+			assert.equal(draft.issuer_snapshot, null);
+			assert.equal(draft.client_snapshot, null);
+			assert.equal(draft.total_cents, 111500);
+
+			response = await httpRequest(baseUrl, '/admin/invoices/2/preview', { cookie });
+			assert.equal(response.status, 200);
+			assert.match(response.text, /Draft preview/);
+			assert.match(response.text, /Download draft PDF/);
+			assert.match(
+				response.text,
+				/<a[^>]*class="edit-button[^"]*"[^>]*href="[^"]*\/admin\/invoices\/2\/edit"/
+			);
+			assert.match(
+				response.text,
+				/<a[^>]*class="back-link[^"]*"[^>]*href="[^"]*\/admin\/invoices"/
+			);
+			assert.match(response.text, /class="void-overlay[^"]*\bdraft\b/);
+			assert.match(response.text, />BORRADOR</);
+			assert.doesNotMatch(response.text, />DRAFT</);
+			assert.match(response.text, /data-template="editorial"/);
+			assert.doesNotMatch(response.text, /Void this invoice/);
+			assert.doesNotMatch(response.text, /Create replacement draft/);
+			assert.doesNotMatch(response.text, /Review and issue invoice/);
+			for (const text of [
+				'Factura',
+				'Documento de facturación',
+				'Número de factura',
+				'Sin número',
+				'Facturar a',
+				'Descripción',
+				'Total a pagar',
+				'21 de diciembre de 2026',
+				'Design sprint',
+				'USD 1,115.00'
+			]) {
+				assert.ok(response.text.includes(text), `Missing draft preview text: ${text}`);
+			}
+
+			response = await httpRequest(baseUrl, '/admin/invoices/2/edit', { cookie });
+			assert.equal(response.status, 200);
+			assert.match(response.text, /name="intent"/);
+			assert.match(response.text, /value="preview"/);
+			assert.match(response.text, /Save (?:&amp;|&) preview/);
+
+			response = await saveDraft(baseUrl, cookie, 2, {
+				template: 'bogus',
+				preview: true
+			});
+			assert.equal(response.status, 400);
+			assert.match(response.text, /Choose a valid invoice template\./);
+			assert.equal(invoiceRow(db, 2)!.template, 'editorial');
+
+			response = await saveDraft(baseUrl, cookie, 2, {
+				template: 'ledger',
+				language: 'en',
+				preview: true,
+				title: 'Updated item',
+				price: '200.00'
+			});
+			assert.equal(response.status, 303);
+			assert.equal(response.location, '/admin/invoices/2/preview');
+			draft = invoiceRow(db, 2)!;
+			assert.equal(draft.template, 'ledger');
+			assert.equal(draft.language, 'en');
+			assert.equal(draft.subtotal_cents, 20000);
+			assert.equal(draft.status, 'draft');
+			assert.equal(draft.number, null);
+
+			response = await httpRequest(baseUrl, '/admin/clients/1/edit?/save', {
+				method: 'POST',
+				cookie,
+				form: formEntries([
+					['name', 'Live Client'],
+					['company', 'Live Company'],
+					['email', 'live@example.test'],
+					['address', '99 Live Street']
+				])
+			});
+			assert.equal(response.status, 303);
+			response = await postSettings(baseUrl, cookie, 'classic', {
+				issuerName: 'Live Studio',
+				issuerFooterName: 'Live Studio'
+			});
+			assert.equal(response.status, 200);
+
+			response = await httpRequest(baseUrl, '/admin/invoices/2/preview', { cookie });
+			assert.equal(response.status, 200);
+			assert.match(response.text, /data-template="ledger"/);
+			assert.match(response.text, /class="void-overlay[^"]*\bdraft\b/);
+			assert.match(response.text, />DRAFT</);
+			assert.doesNotMatch(response.text, />BORRADOR</);
+			for (const text of [
+				'Unnumbered',
+				'Updated item',
+				'Live Studio',
+				'Live Client',
+				'USD 200.00'
+			]) {
+				assert.ok(response.text.includes(text), `Missing live draft preview text: ${text}`);
+			}
+
+			response = await httpRequest(baseUrl, '/admin/invoices/999/preview', { cookie });
+			assert.equal(response.status, 404);
+			response = await httpRequest(baseUrl, '/admin/invoices/abc/preview', { cookie });
+			assert.equal(response.status, 404);
+
+			response = await issueDraft(baseUrl, cookie, 2, true);
+			assert.equal(response.status, 303);
+			assert.equal(response.location, '/admin/invoices/2?notice=issued');
+
+			response = await httpRequest(baseUrl, '/admin/invoices/2/preview', { cookie });
+			assert.equal(response.status, 303);
+			assert.equal(response.location, '/admin/invoices/2');
 		} finally {
 			db.close();
 		}

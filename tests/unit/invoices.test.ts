@@ -228,6 +228,7 @@ describe('invoice language metadata and labels', () => {
 		assert.equal(english.tax, 'Tax (IVU)');
 		assert.equal(english.notIncluded, 'Not included');
 		assert.equal(english.totalDue, 'Total due');
+		assert.equal(english.unnumbered, 'Unnumbered');
 		assert.equal(english.voidWatermark, 'VOID');
 
 		const spanish = getInvoiceLabels('es');
@@ -241,6 +242,7 @@ describe('invoice language metadata and labels', () => {
 		assert.equal(spanish.tax, 'IVU');
 		assert.equal(spanish.notIncluded, 'No incluido');
 		assert.equal(spanish.totalDue, 'Total a pagar');
+		assert.equal(spanish.unnumbered, 'Sin número');
 		assert.equal(spanish.draftWatermark, 'BORRADOR');
 		assert.equal(spanish.voidWatermark, 'ANULADA');
 

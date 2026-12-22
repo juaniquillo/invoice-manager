@@ -107,7 +107,9 @@ export const actions: Actions = {
 		}
 
 		const clients = getClientOptions(existing.clientId);
-		const values = readInvoiceForm(await request.formData());
+		const formData = await request.formData();
+		const values = readInvoiceForm(formData);
+		const wantsPreview = formData.get('intent') === 'preview';
 		const { errors, data } = validateInvoiceForm(
 			values,
 			new Set(clients.map((client) => client.id))
@@ -169,6 +171,10 @@ export const actions: Actions = {
 
 		if (!written) {
 			redirect(303, `/admin/invoices/${id}?notice=locked`);
+		}
+
+		if (wantsPreview) {
+			redirect(303, `/admin/invoices/${id}/preview`);
 		}
 
 		return {

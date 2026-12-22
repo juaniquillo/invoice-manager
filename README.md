@@ -35,7 +35,8 @@ Then open <http://localhost:5173/login> and sign in. Routes starting with `/admi
 
 - `/admin` — overview with active client, issued invoice, draft invoice, and voided invoice counts, links to clients and invoices, plus the current state of the business profile.
 - `/admin/invoices` — invoice list with All, Drafts, Issued, and Voided filters. Drafts show their current total and link to the editor; issued and voided invoices link to their locked preview and download page.
-- `/admin/invoices/new` and `/admin/invoices/[id]/edit` — draft editor with active client selection, a visual invoice template picker with preview cards, an English/Spanish invoice language picker, multiple line items, tax (IVU) treatment, an optional balance reminder, terms, payment instructions, and notes. The totals preview updates as you type; the server recalculates and stores every amount in cents. Drafts can switch templates and languages and be permanently deleted from the edit page until they are issued. Both pages include a **Back to invoices** link in the header and a **Cancel** link beside the save/create button.
+- `/admin/invoices/new` and `/admin/invoices/[id]/edit` — draft editor with active client selection, a visual invoice template picker with preview cards, an English/Spanish invoice language picker, multiple line items, tax (IVU) treatment, an optional balance reminder, terms, payment instructions, and notes. The totals preview updates as you type; the server recalculates and stores every amount in cents. Drafts can switch templates and languages and be permanently deleted from the edit page until they are issued. **Save draft** / **Create draft** stays in the editor; **Save & preview** validates and saves the draft, then opens its read-only preview. Both pages include a **Back to invoices** link in the header and a **Cancel** link beside the save buttons.
+- `/admin/invoices/[id]/preview` — read-only full-page preview of a saved draft, rendered with the draft’s template and language and stamped with a **DRAFT** (or **BORRADOR**) watermark. It uses the draft’s current settings and client details, shows the draft as unnumbered, links to **Edit draft** and **Back to invoices**, and includes a **Download draft PDF** button that opens the browser print dialog with the draft watermark included. Issued drafts redirect to the locked invoice preview.
 - **Issuing a draft:** the edit page includes an **Issue invoice** card with a permanent-action warning. **Review and issue invoice…** expands a confirmation panel explaining that issuing assigns the next `{prefix}-{YYYY}-{NNN}` number, freezes totals and snapshots, and locks the draft against editing, saving, deleting, and re-issuing. The server action also requires the confirmation value. After issuing, issuing cannot be undone; the only correction path is voiding and creating a replacement draft.
 - `/admin/invoices/[id]` — read-only preview for an issued or voided invoice, rendered with that invoice’s stored template and language. **Download PDF** (or **Download voided copy**) opens the browser print dialog, where saving as PDF keeps the original layout without adding another PDF library to the app. The page renders the frozen issuer/client snapshots and stored line items, so later settings, client, or default-template edits never change an issued copy.
 - **Voiding and replacement:** an issued preview includes a **Void this invoice** card with an optional reason. Voiding keeps the number, saved details, snapshots, and line items permanently but marks the invoice not valid for payment, excludes it from issued counts, adds it to the Voided filter, and stamps the preview/PDF with a prominent **VOID** watermark (**ANULADA** on Spanish invoices). **Create replacement draft** copies the voided invoice into a new unnumbered, editable draft; the original remains voided and its number stays used. The replacement receives the next available number when issued and keeps the original invoice’s language.
@@ -65,7 +66,7 @@ The admin shell is a nested layout: it renders the sidebar navigation, indicates
 
 Clients are archived rather than permanently deleted, so existing invoices never lose their client record. Archived clients are hidden from the Active view but remain available under Archived and can be restored at any time. New drafts only offer active clients; an existing draft linked to a client that was later archived stays editable and keeps that client selectable.
 
-Drafts stay unnumbered and editable until they are issued. Issued invoices are read-only: their edit route redirects to the locked preview, and server actions refuse to save or delete them. Issued invoices stay available from the invoice list so you can open the preview and download another PDF copy at any time. Voided invoices remain permanently on record with a clear **VOID** (or **ANULADA**) watermark and never release their number back into the sequence. The preview uses a print stylesheet that hides the admin shell and lays the invoice out on a Letter page. Amounts are calculated on the server so the browser preview is never trusted as the source of truth.
+Drafts stay unnumbered and editable until they are issued. They can be saved and previewed at any time with a clear **DRAFT** (or **BORRADOR**) watermark and live business/client details; the preview is read-only and its PDF export is only marked draft copy. Issued invoices are read-only: their edit route redirects to the locked preview, and server actions refuse to save or delete them. Issued invoices stay available from the invoice list so you can open the preview and download another PDF copy at any time. Voided invoices remain permanently on record with a clear **VOID** (or **ANULADA**) watermark and never release their number back into the sequence. The preview uses a print stylesheet that hides the admin shell and lays the invoice out on a Letter page. Amounts are calculated on the server so the browser preview is never trusted as the source of truth.
 
 ## Scripts
 
@@ -105,7 +106,7 @@ Test coverage lives in:
 
 - `tests/unit/invoices.test.ts` — quantities, prices, tax, rounding, dates in English and Spanish, numbering, templates, languages, and document labels.
 - `tests/unit/backup-utils.test.ts` — backup filenames, directories, WAL-safe copies, and sidecar cleanup.
-- `tests/integration/workflows.test.ts` — client management, draft editor validation/calculations/templates, issuing confirmation and profile gate, numbering, snapshots, concurrency, lock enforcement, voiding, replacement drafts, the VOID watermark, list filters, dashboard counts, and English/Spanish invoice translation including language locking and replacement-draft copy.
+- `tests/integration/workflows.test.ts` — client management, draft editor validation/calculations/templates, save-and-preview validation/watermark/live-details/access rules, issuing confirmation and profile gate, numbering, snapshots, concurrency, lock enforcement, voiding, replacement drafts, the VOID watermark, list filters, dashboard counts, and English/Spanish invoice translation including language locking and replacement-draft copy.
 - `tests/integration/auth-server.test.ts` — local production login/logout, HTTP vs HTTPS cookie flags, launcher validation, and LAN mode.
 - `tests/integration/backup-restore.test.ts` — backup/restore roundtrip, safety backups, WAL/SHM cleanup, confirmation prompt, and invalid-backup rejection.
 
@@ -119,14 +120,15 @@ Run through these before relying on a new build:
 2. `npm run dev` → sign in → Settings → Clients → create, search, edit, archive, and restore a client.
 3. Settings → choose a default template from the preview cards → save.
 4. Settings → choose Spanish as the default invoice language → save → New invoice → confirm the draft starts in Spanish and its language card matches the default.
-5. New invoice → select a client → switch templates and languages → add two line items with decimals → add IVU → save, reload, and verify totals, values, template, and language persist.
-6. Issue the draft → confirm the warning panel and Cancel first → confirm issuing → verify its number, template, language, frozen details, and lock → Download PDF and confirm the page layout.
-7. Check all five templates in the issued preview in English and Spanish and confirm each PDF prints on one page for a short invoice.
-8. Repeat the draft editor and preview on a narrow/mobile viewport; confirm there is no horizontal page overflow.
-9. On a trusted network: `npm run build && npm run start:lan` → open the printed URL on your phone → log in and open an issued invoice.
-10. On a temporary/copy database, void an issued test invoice with a reason → confirm the **VOID** or **ANULADA** watermark in preview and PDF → create a replacement draft → verify the original remains voided, the replacement keeps the language, and the replacement gets the next number.
-11. Backup drill: `npm run db:backup` → confirm the `.sqlite` file exists → test restore only against a temporary or copied database.
-12. Confirm an issued invoice refuses edit, save, re-issue, and delete.
+5. New invoice → select a client → switch templates and languages → add two line items with decimals → add IVU → use **Save & preview** → verify the saved values, **DRAFT** or **BORRADOR** watermark, live business/client details, and **Edit draft** link → return to the editor.
+6. In a saved draft editor, change values and use **Save & preview** again; verify the preview shows the saved changes and that invalid fields block previewing. Check **Download draft PDF** keeps the draft watermark.
+7. Issue the draft → confirm the warning panel and Cancel first → confirm issuing → verify its number, template, language, frozen details, and lock → Download PDF and confirm the page layout.
+8. Check all five templates in the issued preview in English and Spanish and confirm each PDF prints on one page for a short invoice.
+9. Repeat the draft editor and draft/issued previews on a narrow/mobile viewport; confirm there is no horizontal page overflow.
+10. On a trusted network: `npm run build && npm run start:lan` → open the printed URL on your phone → log in and open an issued invoice.
+11. On a temporary/copy database, void an issued test invoice with a reason → confirm the **VOID** or **ANULADA** watermark in preview and PDF → create a replacement draft → verify the original remains voided, the replacement keeps the language, and the replacement gets the next number.
+12. Backup drill: `npm run db:backup` → confirm the `.sqlite` file exists → test restore only against a temporary or copied database.
+13. Confirm an issued invoice refuses edit, save, re-issue, and delete.
 
 ## Local production and phone access
 
@@ -219,26 +221,28 @@ Voiding stores `voided_at` and an optional `void_reason` on the issued row. It n
 - `src/routes/login/` — sign-in form and its server action.
 - `src/routes/admin/+layout.server.ts` and `+layout.svelte` — protected admin shell, sidebar navigation, and sign-out form.
 - `src/routes/admin/+page.server.ts` and `+page.svelte` — overview with live counts, links, and business profile status.
-- `src/routes/admin/invoices/` — invoice list with status filters, new draft route, draft edit/issue/delete route, and the read-only issued invoice preview/download route.
+- `src/routes/admin/invoices/` — invoice list with status filters, new draft route, draft edit/issue/delete route, read-only draft preview route, and the read-only issued invoice preview/download route.
 - `src/routes/admin/clients/` — client list/search, new client, and edit/archive/restore routes.
 - `src/routes/admin/settings/` — business settings form, validation, and upsert action.
 - `src/hooks.server.ts` — route protection and loading the session into `event.locals`.
 - `src/app.css` — design tokens and global styles.
 - `src/lib/invoices.ts` — shared invoice form types, limits, template and language metadata, English/Spanish document label registry, number/date parsers, invoice-number helpers, cent-based calculations, and formatting helpers including localized long dates.
 - `src/lib/server/invoices.ts` — invoice form reading, server-side validation, client options, and database-to-form mapping.
+- `src/lib/server/invoice-documents.ts` — shared document data builder and line-item loader used by both draft and issued previews.
 - `src/lib/server/issuing.ts` — transactional draft issuing, profile readiness gate, number allocation, total recalculation, and issuer/client snapshot freezing.
 - `src/lib/server/voiding.ts` — transactional voiding and replacement-draft cloning while preserving original numbers and records.
-- `src/lib/components/InvoiceForm.svelte` — reusable draft editor with bound fields, dynamic line items, tax and balance sections, live totals preview, and validation feedback.
+- `src/lib/components/InvoiceForm.svelte` — reusable draft editor with bound fields, dynamic line items, tax and balance sections, live totals preview, **Save draft**/**Create draft** and **Save & preview** actions, and validation feedback.
 - `src/lib/components/TemplatePicker.svelte` — accessible radio-card picker with mini template previews, descriptions, selected state, and responsive layout.
 - `src/lib/components/TemplatePreview.svelte` — lightweight CSS schematic previews for the five template designs.
 - `src/lib/components/LanguagePicker.svelte` — accessible radio-card picker for English and Spanish invoice labels and dates.
-- `src/lib/components/InvoiceDocument.svelte` — chooses the issued invoice template from the saved template ID, with Classic as the safe fallback.
+- `src/lib/components/InvoiceDocument.svelte` — chooses the invoice template from the saved template ID, with Classic as the safe fallback.
+- `src/lib/components/InvoicePreview.svelte` — shared document preview wrapper with the **VOID**/**DRAFT** watermark overlay used by draft and issued previews.
 - `src/lib/components/ClassicInvoice.svelte` — navy/gold Classic layout with serif headline, pill status, and balanced two-column summary.
 - `src/lib/components/MinimalInvoice.svelte` — monochrome, airy Minimal layout with fine rules and understated typography.
 - `src/lib/components/EditorialInvoice.svelte` — magazine-inspired Editorial layout with a large serif masthead, warm paper, and rust accents.
 - `src/lib/components/StudioInvoice.svelte` — bold Studio layout with a dark teal color block header, rounded info cards, and mint accents.
 - `src/lib/components/LedgerInvoice.svelte` — compact Ledger layout with ruled accounting cells, tabular monospace numbers, and a dark totals row.
-- All template components render the same frozen `InvoiceDocumentData` with labels and long dates in the invoice’s stored language, responsive previews, and Letter print styles.
+- All template components render the same `InvoiceDocumentData` with labels and long dates in the invoice’s stored language, responsive previews, and Letter print styles.
 - `src/lib/clients.ts` — shared client form types and length limits.
 - `src/lib/components/ClientForm.svelte` — reusable client details form with validation feedback and pending state.
 - `src/lib/server/clients.ts` — client form normalization and validation.

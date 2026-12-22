@@ -1,15 +1,12 @@
-import { asc, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { error, redirect } from '@sveltejs/kit';
-import {
-	DEFAULT_INVOICE_LANGUAGE,
-	DEFAULT_INVOICE_TEMPLATE,
-	INVOICE_LIMITS,
-	isInvoiceLanguage,
-	isInvoiceTemplateId,
-	type InvoiceDocumentData
-} from '../../../../lib/invoices';
+import { INVOICE_LIMITS } from '../../../../lib/invoices';
 import { db } from '../../../../lib/server/db/index';
-import { invoiceItems, invoices } from '../../../../lib/server/db/schema';
+import { invoices } from '../../../../lib/server/db/schema';
+import {
+	buildInvoiceDocumentData,
+	getInvoiceDocumentItems
+} from '../../../../lib/server/invoice-documents';
 import { duplicateVoidedInvoiceAsDraft, voidInvoice } from '../../../../lib/server/voiding';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -74,57 +71,7 @@ export const load: PageServerLoad = ({ params, url }) => {
 		error(500, 'This issued invoice is missing its saved snapshot details.');
 	}
 
-	const items = db
-		.select({
-			title: invoiceItems.title,
-			description: invoiceItems.description,
-			quantityMilli: invoiceItems.quantityMilli,
-			unitPriceCents: invoiceItems.unitPriceCents,
-			amountCents: invoiceItems.amountCents
-		})
-		.from(invoiceItems)
-		.where(eq(invoiceItems.invoiceId, id))
-		.orderBy(asc(invoiceItems.position))
-		.all();
-
-	const document: InvoiceDocumentData = {
-		template: isInvoiceTemplateId(invoice.template) ? invoice.template : DEFAULT_INVOICE_TEMPLATE,
-		language: isInvoiceLanguage(invoice.language) ? invoice.language : DEFAULT_INVOICE_LANGUAGE,
-		number: invoice.number ?? 'Unnumbered',
-		statusLabel: invoice.statusLabel,
-		issueDate: invoice.issueDate,
-		dueDateLabel: invoice.dueDateLabel,
-		currency: invoice.currency,
-		taxRateBps: invoice.taxRateBps,
-		subtotalCents: invoice.subtotalCents,
-		taxCents: invoice.taxCents,
-		totalCents: invoice.totalCents,
-		balanceLabel: invoice.balanceLabel,
-		balanceCents: invoice.balanceCents,
-		terms: invoice.terms,
-		paymentInstructions: invoice.paymentInstructions,
-		notes: invoice.notes,
-		issuer: {
-			name: issuer.name,
-			address: issuer.address,
-			contact: issuer.contact,
-			taxId: issuer.taxId,
-			footerName: issuer.footerName
-		},
-		client: {
-			name: client.name,
-			company: client.company,
-			address: client.address,
-			email: client.email
-		},
-		items: items.map((item) => ({
-			title: item.title,
-			description: item.description,
-			quantityMilli: item.quantityMilli,
-			unitPriceCents: item.unitPriceCents,
-			amountCents: item.amountCents
-		}))
-	};
+	const document = buildInvoiceDocumentData(invoice, issuer, client, getInvoiceDocumentItems(id));
 
 	const noticeKey = url.searchParams.get('notice');
 	const notice =

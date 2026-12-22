@@ -690,6 +690,9 @@
 		<button type="submit" class="save-button" disabled={saving}>
 			{saving ? 'Saving…' : submitLabel}
 		</button>
+		<button type="submit" class="preview-button" name="intent" value="preview" disabled={saving}>
+			Save &amp; preview
+		</button>
 		<a class="cancel-link" href={invoicesHref}>Cancel</a>
 		<span class="unnumbered-note">Drafts stay unnumbered until issued.</span>
 	</div>
@@ -1163,6 +1166,35 @@
 
 	.save-button:disabled {
 		opacity: 0.72;
+		cursor: progress;
+	}
+
+	.preview-button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 46px;
+		padding: 11px 18px;
+		border: 1px solid var(--navy);
+		border-radius: 10px;
+		background: var(--white);
+		color: var(--navy);
+		font: inherit;
+		font-size: 13.5px;
+		font-weight: 700;
+		cursor: pointer;
+		transition:
+			background-color 0.15s ease,
+			border-color 0.15s ease;
+	}
+
+	.preview-button:hover:not(:disabled) {
+		border-color: #1b2e55;
+		background: var(--soft);
+	}
+
+	.preview-button:disabled {
+		opacity: 0.6;
 		cursor: progress;
 	}
 

@@ -93,6 +93,7 @@ export interface InvoiceLabels {
 	invoiceDetails: string;
 	lineItems: string;
 	totals: string;
+	unnumbered: string;
 	draftWatermark: string;
 	voidWatermark: string;
 }
@@ -124,6 +125,7 @@ const INVOICE_LABELS: Record<InvoiceLanguage, InvoiceLabels> = {
 		invoiceDetails: 'Invoice details',
 		lineItems: 'Line items',
 		totals: 'Totals',
+		unnumbered: 'Unnumbered',
 		draftWatermark: 'DRAFT',
 		voidWatermark: 'VOID'
 	},
@@ -153,6 +155,7 @@ const INVOICE_LABELS: Record<InvoiceLanguage, InvoiceLabels> = {
 		invoiceDetails: 'Detalles de la factura',
 		lineItems: 'Líneas de la factura',
 		totals: 'Totales',
+		unnumbered: 'Sin número',
 		draftWatermark: 'BORRADOR',
 		voidWatermark: 'ANULADA'
 	}
@@ -267,7 +270,7 @@ export interface InvoiceDocumentItem {
 	amountCents: number;
 }
 
-/** Frozen values needed to render an issued invoice, independent of live settings or clients. */
+/** Values needed to render an invoice document preview, whether draft or issued. */
 export interface InvoiceDocumentData {
 	template: InvoiceTemplateId;
 	language: InvoiceLanguage;
