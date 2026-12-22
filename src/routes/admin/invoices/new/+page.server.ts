@@ -20,8 +20,10 @@ export const load: PageServerLoad = () => {
 
 export const actions: Actions = {
 	save: async ({ request }) => {
+		const formData = await request.formData();
 		const clients = getClientOptions();
-		const values = readInvoiceForm(await request.formData());
+		const values = readInvoiceForm(formData);
+		const wantsPreview = formData.get('intent') === 'preview';
 		const { errors, data } = validateInvoiceForm(
 			values,
 			new Set(clients.map((client) => client.id))
@@ -81,6 +83,10 @@ export const actions: Actions = {
 
 			return inserted.id;
 		});
+
+		if (wantsPreview) {
+			redirect(303, `/admin/invoices/${invoiceId}/preview`);
+		}
 
 		redirect(303, `/admin/invoices/${invoiceId}/edit?notice=created`);
 	}

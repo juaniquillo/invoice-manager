@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import InvoiceDocument from '#lib/components/InvoiceDocument.svelte';
+	import InvoicePreview from '#lib/components/InvoicePreview.svelte';
 	import { INVOICE_LIMITS, getInvoiceLabels } from '../../../../lib/invoices';
 	import type { PageData } from './$types';
 
@@ -88,14 +88,11 @@
 		<p class="void-reason"><strong>Void reason:</strong> {data.voidReason}</p>
 	{/if}
 
-	<div class="document-wrap" class:voided={data.voided}>
-		<InvoiceDocument invoice={data.document} />
-		{#if data.voided}
-			<div class="void-overlay" aria-hidden="true">
-				<span>{voidWatermark}</span>
-			</div>
-		{/if}
-	</div>
+	<InvoicePreview
+		invoice={data.document}
+		watermark={data.voided ? voidWatermark : null}
+		watermarkKind="void"
+	/>
 
 	{#if !data.voided}
 		<section class="void-card" aria-labelledby="void-invoice-title">
@@ -328,37 +325,6 @@
 
 	.void-reason strong {
 		font-weight: 700;
-	}
-
-	.document-wrap {
-		position: relative;
-		width: 100%;
-	}
-
-	.void-overlay {
-		position: absolute;
-		z-index: 2;
-		inset: 0;
-		display: grid;
-		place-items: center;
-		overflow: hidden;
-		pointer-events: none;
-		-webkit-print-color-adjust: exact;
-		print-color-adjust: exact;
-	}
-
-	.void-overlay span {
-		padding: 0.04em 0.22em 0.1em;
-		border: 8px solid rgb(180 35 24 / 42%);
-		border-radius: 14px;
-		color: rgb(180 35 24 / 34%);
-		font-family: var(--font-sans);
-		font-size: clamp(4rem, 18vw, 10rem);
-		font-weight: 900;
-		letter-spacing: 0.14em;
-		line-height: 1;
-		white-space: nowrap;
-		transform: rotate(-24deg);
 	}
 
 	.void-card {
