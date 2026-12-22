@@ -163,6 +163,10 @@
 </div>
 
 <style>
+	:global(html:has(.admin-shell)) {
+		scrollbar-gutter: stable;
+	}
+
 	.admin-shell {
 		display: grid;
 		grid-template-columns: 264px minmax(0, 1fr);
@@ -282,7 +286,6 @@
 		background: rgb(255 255 255 / 11%);
 		box-shadow: inset 3px 0 0 var(--gold);
 		color: var(--white);
-		font-weight: 700;
 	}
 
 	.nav-link[aria-current='page'] svg {
@@ -362,6 +365,7 @@
 	@media (max-width: 900px) {
 		.admin-shell {
 			grid-template-columns: 1fr;
+			grid-template-rows: auto 1fr;
 			background: none;
 		}
 
@@ -369,6 +373,7 @@
 			position: static;
 			display: grid;
 			grid-template-columns: minmax(0, 1fr) auto;
+			align-content: start;
 			align-items: center;
 			gap: 12px 16px;
 			height: auto;
@@ -392,14 +397,15 @@
 		}
 
 		.admin-nav ul {
-			display: flex;
-			flex-wrap: wrap;
+			display: grid;
+			grid-template-columns: repeat(4, minmax(0, 1fr));
 			gap: 8px;
 		}
 
 		.nav-link {
+			justify-content: center;
 			min-height: 40px;
-			padding: 8px 12px;
+			padding: 8px 10px;
 		}
 
 		.nav-link[aria-current='page'] {
@@ -430,6 +436,12 @@
 
 		.admin-main {
 			padding: 24px 18px 36px;
+		}
+	}
+
+	@media (max-width: 600px) {
+		.admin-nav ul {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 	}
 
