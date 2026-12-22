@@ -116,6 +116,10 @@ Test coverage lives in:
 
 All integration tests use temporary databases, random ports, and cleaned-up temporary folders; the real `data/invoices.sqlite` is never modified.
 
+### Continuous integration
+
+`.github/workflows/ci.yml` runs on every push and pull request using Ubuntu and the Node.js version from `.nvmrc`. It installs dependencies with `npm ci`, runs `npm run lint`, then runs `npm run verify` (checks, unit tests, production build, and integration tests). Superseded runs on the same ref are cancelled automatically.
+
 ### Manual smoke checklist
 
 Run through these before relying on a new build:
@@ -220,6 +224,7 @@ Voiding stores `voided_at` and an optional `void_reason` on the issued row. It n
 
 ## Project structure
 
+- `.github/workflows/ci.yml` — GitHub Actions workflow that lints and runs the full verification suite on pushes and pull requests.
 - `src/routes/+layout.svelte` — root layout; imports the global styles and favicon.
 - `src/routes/+page.svelte` — public landing page with the live template/language invoice showcase, feature highlights, workflow, and local-first details.
 - `src/routes/login/` — sign-in form and its server action.
