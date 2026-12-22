@@ -48,7 +48,19 @@ test('local production server: login, logout, and invalid-session cookie cleanup
 		assert.match(launcher.getOutput(), new RegExp(`Bind:\\s+127\\.0\\.0\\.1:${port}`));
 		assert.match(launcher.getOutput(), new RegExp(`Origin:\\s+${baseUrl.replaceAll('.', '\\.')}`));
 
-		let response = await httpRequest(baseUrl, '/admin');
+		let response = await httpRequest(baseUrl, '/');
+		assert.equal(response.status, 200);
+		assert.equal((response.text.match(/<h1\b/g) ?? []).length, 1);
+		assert.match(response.text, /Invoices,[\s\S]*?without the back office\./);
+		assert.match(response.text, /Everything from first draft to final record\./);
+		assert.match(response.text, /Draft, check, issue\. Nothing slips through\./);
+		assert.match(response.text, /Your invoices belong on your machine\./);
+		assert.match(response.text, /href="[^"]*admin"/);
+		assert.equal((response.text.match(/name="showcase-template"/g) ?? []).length, 5);
+		assert.equal((response.text.match(/name="showcase-language"/g) ?? []).length, 2);
+		assert.match(response.text, /Live preview/);
+
+		response = await httpRequest(baseUrl, '/admin');
 		assert.equal(response.status, 303);
 		assert.match(response.location ?? '', /^\/login\?next=/);
 

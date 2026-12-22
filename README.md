@@ -31,6 +31,10 @@ The command prompts for an email and a password of at least 12 characters (the p
 
 Then open <http://localhost:5173/login> and sign in. Routes starting with `/admin` are protected by a session; visiting `/login` while signed in redirects to the admin area.
 
+### Home page
+
+The root route `/` is a public landing page built around a live preview of the actual invoice document components. Visitors can switch between the five templates and English/Spanish labels, read through the feature and workflow highlights, and use **Open workspace** (which leads to `/admin`, or `/login` when signed out).
+
 ### Admin area
 
 - `/admin` — overview with active client, issued invoice, draft invoice, and voided invoice counts, links to clients and invoices, plus the current state of the business profile.
@@ -107,7 +111,7 @@ Test coverage lives in:
 - `tests/unit/invoices.test.ts` — quantities, prices, tax, rounding, dates in English and Spanish, numbering, templates, languages, and document labels.
 - `tests/unit/backup-utils.test.ts` — backup filenames, directories, WAL-safe copies, and sidecar cleanup.
 - `tests/integration/workflows.test.ts` — client management, draft editor validation/calculations/templates, save-and-preview validation/watermark/live-details/access rules, issuing confirmation and profile gate, numbering, snapshots, concurrency, lock enforcement, voiding, replacement drafts, the VOID watermark, list filters, dashboard counts, and English/Spanish invoice translation including language locking and replacement-draft copy.
-- `tests/integration/auth-server.test.ts` — local production login/logout, HTTP vs HTTPS cookie flags, launcher validation, and LAN mode.
+- `tests/integration/auth-server.test.ts` — public landing page render and preview controls, local production login/logout, HTTP vs HTTPS cookie flags, launcher validation, and LAN mode.
 - `tests/integration/backup-restore.test.ts` — backup/restore roundtrip, safety backups, WAL/SHM cleanup, confirmation prompt, and invalid-backup rejection.
 
 All integration tests use temporary databases, random ports, and cleaned-up temporary folders; the real `data/invoices.sqlite` is never modified.
@@ -117,7 +121,7 @@ All integration tests use temporary databases, random ports, and cleaned-up temp
 Run through these before relying on a new build:
 
 1. `npm run verify` passes.
-2. `npm run dev` → sign in → Settings → Clients → create, search, edit, archive, and restore a client.
+2. `npm run dev` → open `/` without signing in → switch templates and languages in the live preview → confirm labels/dates translate while typed sample text stays unchanged → Open workspace → sign in → Settings → Clients → create, search, edit, archive, and restore a client.
 3. Settings → choose a default template from the preview cards → save.
 4. Settings → choose Spanish as the default invoice language → save → New invoice → confirm the draft starts in Spanish and its language card matches the default.
 5. New invoice → select a client → switch templates and languages → add two line items with decimals → add IVU → use **Save & preview** → verify the saved values, **DRAFT** or **BORRADOR** watermark, live business/client details, and **Edit draft** link → return to the editor.
@@ -217,7 +221,7 @@ Voiding stores `voided_at` and an optional `void_reason` on the issued row. It n
 ## Project structure
 
 - `src/routes/+layout.svelte` — root layout; imports the global styles and favicon.
-- `src/routes/+page.svelte` — provisional landing page.
+- `src/routes/+page.svelte` — public landing page with the live template/language invoice showcase, feature highlights, workflow, and local-first details.
 - `src/routes/login/` — sign-in form and its server action.
 - `src/routes/admin/+layout.server.ts` and `+layout.svelte` — protected admin shell, sidebar navigation, and sign-out form.
 - `src/routes/admin/+page.server.ts` and `+page.svelte` — overview with live counts, links, and business profile status.
@@ -235,6 +239,7 @@ Voiding stores `voided_at` and an optional `void_reason` on the issued row. It n
 - `src/lib/components/TemplatePicker.svelte` — accessible radio-card picker with mini template previews, descriptions, selected state, and responsive layout.
 - `src/lib/components/TemplatePreview.svelte` — lightweight CSS schematic previews for the five template designs.
 - `src/lib/components/LanguagePicker.svelte` — accessible radio-card picker for English and Spanish invoice labels and dates.
+- `src/lib/components/ShowcaseInvoice.svelte` — landing-page live preview that switches templates and document language using element-scoped view transitions with a reduced-motion fallback.
 - `src/lib/components/InvoiceDocument.svelte` — chooses the invoice template from the saved template ID, with Classic as the safe fallback.
 - `src/lib/components/InvoicePreview.svelte` — shared document preview wrapper with the **VOID**/**DRAFT** watermark overlay used by draft and issued previews.
 - `src/lib/components/ClassicInvoice.svelte` — navy/gold Classic layout with serif headline, pill status, and balanced two-column summary.
