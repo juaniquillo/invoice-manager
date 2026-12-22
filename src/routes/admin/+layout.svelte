@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import type { Snippet } from 'svelte';
+	import ThemeToggle from '#lib/components/ThemeToggle.svelte';
 	import type { LayoutData } from './$types';
 
 	let { data, children }: { data: LayoutData; children: Snippet } = $props();
@@ -132,26 +133,29 @@
 				<p class="identity-email">{data.adminEmail}</p>
 			</div>
 
-			<form method="POST" action={logoutHref}>
-				<button type="submit" class="signout">
-					<svg
-						aria-hidden="true"
-						viewBox="0 0 24 24"
-						width="17"
-						height="17"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="1.8"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-					>
-						<path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4" />
-						<path d="m15 8 4 4-4 4" />
-						<path d="M19 12H9" />
-					</svg>
-					<span>Sign out</span>
-				</button>
-			</form>
+			<div class="sidebar-actions">
+				<ThemeToggle />
+				<form method="POST" action={logoutHref}>
+					<button type="submit" class="signout">
+						<svg
+							aria-hidden="true"
+							viewBox="0 0 24 24"
+							width="17"
+							height="17"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.8"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+						>
+							<path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4" />
+							<path d="m15 8 4 4-4 4" />
+							<path d="M19 12H9" />
+						</svg>
+						<span>Sign out</span>
+					</button>
+				</form>
+			</div>
 		</div>
 	</aside>
 
@@ -317,7 +321,17 @@
 		overflow-wrap: anywhere;
 	}
 
+	.sidebar-actions {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		min-inline-size: 0;
+	}
+
 	.sidebar-bottom form {
+		display: flex;
+		flex: 1;
+		min-inline-size: 0;
 		margin: 0;
 	}
 
@@ -447,11 +461,40 @@
 
 	@media (max-width: 420px) {
 		.sidebar {
-			padding: 14px 14px 12px;
+			gap: 10px;
+			padding: 14px 12px 12px;
+		}
+
+		.brand {
+			gap: 9px;
+		}
+
+		.brand-mark {
+			width: 36px;
+			height: 36px;
+			font-size: 17px;
+		}
+
+		.brand-name {
+			font-size: 13.5px;
+		}
+
+		.sidebar-actions {
+			gap: 6px;
+		}
+
+		.signout {
+			padding-inline: 10px;
 		}
 
 		.admin-main {
 			padding: 22px 14px 32px;
+		}
+	}
+
+	@media (max-width: 370px) {
+		.brand-text {
+			display: none;
 		}
 	}
 

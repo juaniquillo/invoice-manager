@@ -48,6 +48,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 6px;
+		color-scheme: only light;
 		aspect-ratio: 4 / 5;
 		padding: 9px;
 		overflow: hidden;

@@ -143,7 +143,7 @@
 
 	.kicker {
 		margin: 0 0 10px;
-		color: var(--gold-ink);
+		color: var(--app-gold-ink);
 		font-size: 11px;
 		font-weight: 700;
 		letter-spacing: 0.15em;
@@ -159,7 +159,7 @@
 
 	h1 {
 		margin: 0;
-		color: var(--navy);
+		color: var(--app-text);
 		font-family: var(--font-serif);
 		font-size: clamp(2.2rem, 4vw, 2.9rem);
 		font-weight: 700;
@@ -171,31 +171,31 @@
 		display: inline-flex;
 		align-items: center;
 		padding: 5px 10px;
-		border: 1px solid #abefc6;
+		border: 1px solid var(--app-success-border);
 		border-radius: 999px;
-		background: #ecfdf3;
-		color: #067647;
+		background: var(--app-success-bg);
+		color: var(--app-success-text);
 		font-size: 11.5px;
 		font-weight: 700;
 		white-space: nowrap;
 	}
 
 	.status-badge.voided {
-		border-color: #fecdca;
-		background: #fef3f2;
-		color: #b42318;
+		border-color: var(--app-danger-border);
+		background: var(--app-danger-bg);
+		color: var(--app-danger-text);
 	}
 
 	.lede {
 		margin: 14px 0 0;
-		color: var(--muted-strong);
+		color: var(--app-muted-strong);
 		font-size: 15px;
 		line-height: 1.65;
 		text-wrap: pretty;
 	}
 
 	.lede strong {
-		color: var(--navy);
+		color: var(--app-text);
 		font-weight: 700;
 		overflow-wrap: anywhere;
 	}
@@ -217,10 +217,10 @@
 		justify-content: center;
 		min-height: 44px;
 		padding: 10px 16px;
-		border: 1px solid var(--navy);
+		border: 1px solid var(--app-primary-border);
 		border-radius: 10px;
-		background: var(--white);
-		color: var(--navy);
+		background: var(--app-surface);
+		color: var(--app-text);
 		font: inherit;
 		font-size: 13px;
 		font-weight: 700;
@@ -232,8 +232,8 @@
 	}
 
 	.replace-button:hover {
-		border-color: #1b2e55;
-		background: var(--soft);
+		border-color: var(--app-primary-hover);
+		background: var(--app-surface-soft);
 	}
 
 	.download-button {
@@ -243,11 +243,11 @@
 		gap: 8px;
 		min-height: 44px;
 		padding: 10px 16px;
-		border: 1px solid var(--navy);
+		border: 1px solid var(--app-primary-border);
 		border-radius: 10px;
-		background: var(--navy);
-		box-shadow: 0 8px 18px rgb(20 33 61 / 15%);
-		color: var(--white);
+		background: var(--app-primary);
+		box-shadow: var(--app-shadow-sm);
+		color: var(--app-primary-text);
 		font: inherit;
 		font-size: 13px;
 		font-weight: 700;
@@ -259,8 +259,8 @@
 	}
 
 	.download-button:hover {
-		border-color: #1b2e55;
-		background: #1b2e55;
+		border-color: var(--app-primary-hover);
+		background: var(--app-primary-hover);
 	}
 
 	.back-link {
@@ -268,7 +268,7 @@
 		align-items: center;
 		min-height: 44px;
 		padding: 4px 2px;
-		color: var(--navy-soft);
+		color: var(--app-link);
 		font-size: 13px;
 		font-weight: 600;
 		text-decoration: underline;
@@ -278,47 +278,47 @@
 	.print-hint {
 		max-width: 52rem;
 		margin: -4px 0 0;
-		color: var(--muted-strong);
+		color: var(--app-muted-strong);
 		font-size: 12.5px;
 		line-height: 1.5;
 	}
 
 	.print-hint strong {
-		color: var(--navy);
+		color: var(--app-text);
 		font-weight: 700;
 	}
 
 	.notice {
 		margin: 0;
 		padding: 11px 14px;
-		border: 1px solid #b2ccff;
+		border: 1px solid var(--app-info-border);
 		border-radius: 10px;
-		background: #eff4ff;
-		color: #1849a9;
+		background: var(--app-info-bg);
+		color: var(--app-info-text);
 		font-size: 13.5px;
 		font-weight: 600;
 		line-height: 1.5;
 	}
 
 	.notice.success {
-		border-color: #abefc6;
-		background: #ecfdf3;
-		color: #067647;
+		border-color: var(--app-success-border);
+		background: var(--app-success-bg);
+		color: var(--app-success-text);
 	}
 
 	.notice.warning {
-		border-color: #fedf89;
-		background: #fffaeb;
-		color: #b54708;
+		border-color: var(--app-warning-border);
+		background: var(--app-warning-bg);
+		color: var(--app-warning-text);
 	}
 
 	.void-reason {
 		margin: 0;
 		padding: 11px 14px;
-		border: 1px solid #fecdca;
+		border: 1px solid var(--app-danger-border);
 		border-radius: 10px;
-		background: #fef3f2;
-		color: #912018;
+		background: var(--app-danger-bg);
+		color: var(--app-danger-text);
 		font-size: 13px;
 		line-height: 1.5;
 	}
@@ -329,14 +329,14 @@
 
 	.void-card {
 		padding: clamp(22px, 3.5vw, 30px);
-		border: 1px solid #f2b8b5;
+		border: 1px solid var(--app-danger-border);
 		border-radius: 16px;
-		background: rgb(255 255 255 / 72%);
+		background: var(--app-surface-glass);
 	}
 
 	.void-kicker {
 		margin: 0 0 8px;
-		color: #912018;
+		color: var(--app-danger-text);
 		font-size: 10.5px;
 		font-weight: 700;
 		letter-spacing: 0.15em;
@@ -345,7 +345,7 @@
 
 	.void-card h2 {
 		margin: 0;
-		color: var(--navy);
+		color: var(--app-text);
 		font-family: var(--font-serif);
 		font-size: 1.35rem;
 		font-weight: 700;
@@ -356,13 +356,13 @@
 	.void-card p {
 		max-width: 68ch;
 		margin: 10px 0 0;
-		color: var(--muted-strong);
+		color: var(--app-muted-strong);
 		font-size: 13.5px;
 		line-height: 1.65;
 	}
 
 	.void-card p strong {
-		color: var(--navy);
+		color: var(--app-text);
 		font-weight: 700;
 	}
 
@@ -383,7 +383,7 @@
 	}
 
 	.void-field label {
-		color: var(--navy);
+		color: var(--app-text);
 		font-size: 12.5px;
 		font-weight: 600;
 	}
@@ -392,25 +392,25 @@
 		width: 100%;
 		min-height: 44px;
 		padding: 9px 12px;
-		border: 1px solid #7d8a9e;
+		border: 1px solid var(--app-border-strong);
 		border-radius: 10px;
-		background: var(--white);
-		color: var(--ink);
+		background: var(--app-surface);
+		color: var(--app-ink);
 		font: inherit;
 		font-size: 0.95rem;
 		line-height: 1.4;
 	}
 
 	.void-field input:hover {
-		border-color: #5f6e86;
+		border-color: var(--app-border-hover);
 	}
 
 	.void-field input:focus {
-		border-color: var(--navy);
+		border-color: var(--app-primary);
 	}
 
 	.void-field input::placeholder {
-		color: #7d8799;
+		color: var(--app-placeholder);
 	}
 
 	.void-button {
@@ -419,10 +419,10 @@
 		justify-content: center;
 		min-height: 44px;
 		padding: 10px 16px;
-		border: 1px solid #d92d20;
+		border: 1px solid var(--app-danger-text);
 		border-radius: 10px;
-		background: var(--white);
-		color: #912018;
+		background: var(--app-surface);
+		color: var(--app-danger-text);
 		font: inherit;
 		font-size: 13px;
 		font-weight: 700;
@@ -433,8 +433,8 @@
 	}
 
 	.void-button:hover {
-		border-color: #b42318;
-		background: #fef3f2;
+		border-color: var(--app-danger-text);
+		background: var(--app-danger-bg);
 	}
 
 	@media (max-width: 700px) {
@@ -491,7 +491,7 @@
 			padding: 0;
 			border: 0;
 			background: none;
-			color: #912018;
+			color: var(--app-danger-text);
 			font-size: 12px;
 		}
 	}

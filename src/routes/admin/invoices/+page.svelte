@@ -197,7 +197,7 @@
 
 	.kicker {
 		margin: 0 0 10px;
-		color: var(--gold-ink);
+		color: var(--app-gold-ink);
 		font-size: 11px;
 		font-weight: 700;
 		letter-spacing: 0.15em;
@@ -206,7 +206,7 @@
 
 	h1 {
 		margin: 0;
-		color: var(--navy);
+		color: var(--app-text);
 		font-family: var(--font-serif);
 		font-size: clamp(2.2rem, 4vw, 2.9rem);
 		font-weight: 700;
@@ -216,7 +216,7 @@
 
 	.lede {
 		margin: 14px 0 0;
-		color: var(--muted-strong);
+		color: var(--app-muted-strong);
 		font-size: 15px;
 		line-height: 1.65;
 		text-wrap: pretty;
@@ -230,11 +230,11 @@
 		gap: 8px;
 		min-height: 44px;
 		padding: 10px 16px;
-		border: 1px solid var(--navy);
+		border: 1px solid var(--app-primary-border);
 		border-radius: 10px;
-		background: var(--navy);
-		box-shadow: 0 8px 18px rgb(20 33 61 / 15%);
-		color: var(--white);
+		background: var(--app-primary);
+		box-shadow: var(--app-shadow-sm);
+		color: var(--app-primary-text);
 		font-size: 13px;
 		font-weight: 700;
 		text-decoration: none;
@@ -245,17 +245,17 @@
 	}
 
 	.primary-button:hover {
-		border-color: #1b2e55;
-		background: #1b2e55;
+		border-color: var(--app-primary-hover);
+		background: var(--app-primary-hover);
 	}
 
 	.notice {
 		margin: 0;
 		padding: 11px 14px;
-		border: 1px solid #b2ccff;
+		border: 1px solid var(--app-info-border);
 		border-radius: 10px;
-		background: #eff4ff;
-		color: #1849a9;
+		background: var(--app-info-bg);
+		color: var(--app-info-text);
 		font-size: 13.5px;
 		font-weight: 600;
 		line-height: 1.5;
@@ -263,10 +263,10 @@
 
 	.list-panel {
 		overflow: hidden;
-		border: 1px solid rgb(20 33 61 / 8%);
+		border: 1px solid var(--app-border);
 		border-radius: 18px;
-		background: var(--white);
-		box-shadow: 0 18px 46px rgb(20 33 61 / 9%);
+		background: var(--app-surface);
+		box-shadow: var(--app-shadow-md);
 	}
 
 	.panel-toolbar {
@@ -275,17 +275,17 @@
 		align-items: center;
 		gap: 14px 18px;
 		padding: 18px 20px;
-		border-bottom: 1px solid var(--line);
-		background: rgb(247 248 251 / 60%);
+		border-bottom: 1px solid var(--app-border);
+		background: var(--app-surface-soft);
 	}
 
 	.status-tabs {
 		display: inline-flex;
 		gap: 4px;
 		padding: 4px;
-		border: 1px solid var(--line);
+		border: 1px solid var(--app-border);
 		border-radius: 11px;
-		background: var(--soft);
+		background: var(--app-surface-soft);
 	}
 
 	.status-tabs a {
@@ -295,21 +295,21 @@
 		min-height: 36px;
 		padding: 6px 15px;
 		border-radius: 8px;
-		color: var(--muted-strong);
+		color: var(--app-muted-strong);
 		font-size: 12.5px;
 		font-weight: 600;
 		text-decoration: none;
 	}
 
 	.status-tabs a:hover {
-		background: rgb(20 33 61 / 6%);
-		color: var(--navy);
+		background: var(--app-hover);
+		color: var(--app-text);
 	}
 
 	.status-tabs a[aria-current='page'] {
-		background: var(--navy);
-		box-shadow: 0 4px 10px rgb(20 33 61 / 18%);
-		color: var(--white);
+		background: var(--app-primary);
+		box-shadow: var(--app-shadow-sm);
+		color: var(--app-primary-text);
 		font-weight: 700;
 	}
 
@@ -323,7 +323,7 @@
 
 	.list-head h2 {
 		margin: 0;
-		color: var(--navy);
+		color: var(--app-text);
 		font-family: var(--font-serif);
 		font-size: 1.35rem;
 		font-weight: 700;
@@ -333,7 +333,7 @@
 
 	.result-count {
 		margin: 0;
-		color: var(--muted-strong);
+		color: var(--app-muted-strong);
 		font-size: 12.5px;
 		white-space: nowrap;
 	}
@@ -345,7 +345,7 @@
 	}
 
 	.invoice-list li + li {
-		border-top: 1px solid var(--line);
+		border-top: 1px solid var(--app-border);
 	}
 
 	.invoice-row {
@@ -363,7 +363,7 @@
 	}
 
 	a.invoice-row:hover {
-		background: var(--soft);
+		background: var(--app-surface-soft);
 	}
 
 	a.invoice-row:hover .invoice-number {
@@ -377,18 +377,18 @@
 		width: 40px;
 		height: 40px;
 		border-radius: 11px;
-		background: var(--gold-soft);
-		color: var(--gold-ink);
+		background: var(--app-gold-soft);
+		color: var(--app-gold-ink);
 	}
 
 	.issued-row .doc-icon {
-		background: #e8eef9;
-		color: var(--navy-soft);
+		background: var(--app-info-bg);
+		color: var(--app-link);
 	}
 
 	.voided-row .doc-icon {
-		background: #fef3f2;
-		color: #b42318;
+		background: var(--app-danger-bg);
+		color: var(--app-danger-text);
 	}
 
 	.identity,
@@ -399,7 +399,7 @@
 	}
 
 	.invoice-number {
-		color: var(--navy);
+		color: var(--app-text);
 		font-size: 14px;
 		font-weight: 700;
 		line-height: 1.35;
@@ -408,14 +408,14 @@
 
 	.status-label,
 	.company {
-		color: var(--muted-strong);
+		color: var(--app-muted-strong);
 		font-size: 12px;
 		line-height: 1.45;
 		overflow-wrap: anywhere;
 	}
 
 	.client-name {
-		color: var(--ink);
+		color: var(--app-ink);
 		font-size: 13px;
 		font-weight: 600;
 		line-height: 1.4;
@@ -423,14 +423,14 @@
 	}
 
 	.date {
-		color: var(--muted-strong);
+		color: var(--app-muted-strong);
 		font-size: 12.5px;
 		line-height: 1.45;
 		white-space: nowrap;
 	}
 
 	.total {
-		color: var(--navy);
+		color: var(--app-text);
 		font-size: 13px;
 		font-weight: 700;
 		font-variant-numeric: tabular-nums;
@@ -449,29 +449,29 @@
 		display: inline-flex;
 		align-items: center;
 		padding: 4px 9px;
-		border: 1px solid #abefc6;
+		border: 1px solid var(--app-success-border);
 		border-radius: 999px;
-		background: #ecfdf3;
-		color: #067647;
+		background: var(--app-success-bg);
+		color: var(--app-success-text);
 		font-size: 11px;
 		font-weight: 700;
 		white-space: nowrap;
 	}
 
 	.status-badge.draft {
-		border-color: #f0d58a;
-		background: var(--gold-soft);
-		color: var(--gold-ink);
+		border-color: var(--app-gold-border);
+		background: var(--app-gold-soft);
+		color: var(--app-gold-ink);
 	}
 
 	.status-badge.voided {
-		border-color: #fecdca;
-		background: #fef3f2;
-		color: #b42318;
+		border-color: var(--app-danger-border);
+		background: var(--app-danger-bg);
+		color: var(--app-danger-text);
 	}
 
 	.edit-label {
-		color: var(--navy-soft);
+		color: var(--app-link);
 		font-size: 12.5px;
 		font-weight: 600;
 		text-decoration: underline;
@@ -486,7 +486,7 @@
 
 	.empty-title {
 		margin: 0 auto 6px;
-		color: var(--navy);
+		color: var(--app-text);
 		font-family: var(--font-serif);
 		font-size: 1.4rem;
 		font-weight: 700;
@@ -496,7 +496,7 @@
 	.empty-state p {
 		max-width: 44ch;
 		margin: 0 auto;
-		color: var(--muted-strong);
+		color: var(--app-muted-strong);
 		font-size: 13.5px;
 		line-height: 1.6;
 	}
@@ -507,7 +507,7 @@
 		min-height: 44px;
 		margin-top: 16px;
 		padding: 4px 2px;
-		color: var(--navy-soft);
+		color: var(--app-link);
 		font-size: 13px;
 		font-weight: 600;
 		text-decoration: underline;

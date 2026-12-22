@@ -301,7 +301,7 @@
 
 	.kicker {
 		margin: 0 0 10px;
-		color: var(--gold-ink);
+		color: var(--app-gold-ink);
 		font-size: 11px;
 		font-weight: 700;
 		letter-spacing: 0.15em;
@@ -310,7 +310,7 @@
 
 	h1 {
 		margin: 0;
-		color: var(--navy);
+		color: var(--app-text);
 		font-family: var(--font-serif);
 		font-size: clamp(2.2rem, 4vw, 2.9rem);
 		font-weight: 700;
@@ -320,7 +320,7 @@
 
 	.lede {
 		margin: 14px 0 0;
-		color: var(--muted-strong);
+		color: var(--app-muted-strong);
 		font-size: 15px;
 		line-height: 1.65;
 		text-wrap: pretty;
@@ -331,10 +331,10 @@
 		flex-direction: column;
 		gap: 28px;
 		padding: clamp(22px, 4vw, 36px);
-		border: 1px solid rgb(20 33 61 / 8%);
+		border: 1px solid var(--app-border);
 		border-radius: 18px;
-		background: var(--white);
-		box-shadow: 0 18px 46px rgb(20 33 61 / 9%);
+		background: var(--app-surface);
+		box-shadow: var(--app-shadow-md);
 	}
 
 	.banner {
@@ -349,19 +349,19 @@
 	}
 
 	.banner-success {
-		border: 1px solid #abefc6;
-		background: #ecfdf3;
-		color: #067647;
+		border: 1px solid var(--app-success-border);
+		background: var(--app-success-bg);
+		color: var(--app-success-text);
 	}
 
 	.banner-error {
-		border: 1px solid #f2b8b5;
-		background: #fef3f2;
-		color: #912018;
+		border: 1px solid var(--app-danger-border);
+		background: var(--app-danger-bg);
+		color: var(--app-danger-text);
 	}
 
 	.banner-error:focus-visible {
-		outline: 3px solid var(--focus);
+		outline: 3px solid var(--app-focus);
 		outline-offset: 3px;
 	}
 
@@ -374,7 +374,7 @@
 		margin-top: 1px;
 		border-radius: 50%;
 		background: #b42318;
-		color: var(--white);
+		color: var(--app-primary-text);
 		font-size: 12px;
 		font-weight: 800;
 		line-height: 1;
@@ -389,12 +389,12 @@
 
 	.form-section + .form-section {
 		padding-top: 28px;
-		border-top: 1px solid var(--line);
+		border-top: 1px solid var(--app-border);
 	}
 
 	legend {
 		padding: 0;
-		color: var(--navy);
+		color: var(--app-text);
 		font-family: var(--font-serif);
 		font-size: 1.4rem;
 		font-weight: 700;
@@ -404,7 +404,7 @@
 
 	.section-hint {
 		margin: 6px 0 0;
-		color: var(--muted-strong);
+		color: var(--app-muted-strong);
 		font-size: 12.5px;
 		line-height: 1.55;
 		text-wrap: pretty;
@@ -433,14 +433,14 @@
 	}
 
 	label {
-		color: var(--navy);
+		color: var(--app-text);
 		font-size: 13px;
 		font-weight: 600;
 	}
 
 	.hint {
 		margin: 0 0 2px;
-		color: var(--muted-strong);
+		color: var(--app-muted-strong);
 		font-size: 12px;
 		line-height: 1.5;
 	}
@@ -450,10 +450,10 @@
 		width: 100%;
 		min-height: 48px;
 		padding: 10px 13px;
-		border: 1px solid #7d8a9e;
+		border: 1px solid var(--app-border-strong);
 		border-radius: 10px;
-		background: var(--white);
-		color: var(--ink);
+		background: var(--app-surface);
+		color: var(--app-ink);
 		font: inherit;
 		font-size: 1rem;
 		line-height: 1.5;
@@ -469,17 +469,17 @@
 
 	input:hover,
 	textarea:hover {
-		border-color: #5f6e86;
+		border-color: var(--app-border-hover);
 	}
 
 	input:focus,
 	textarea:focus {
-		border-color: var(--navy);
+		border-color: var(--app-primary);
 	}
 
 	input[aria-invalid='true'],
 	textarea[aria-invalid='true'] {
-		border-color: #b42318;
+		border-color: var(--app-danger-text);
 	}
 
 	.prefix-input {
@@ -490,7 +490,7 @@
 
 	.field-error {
 		margin: 0;
-		color: #b42318;
+		color: var(--app-danger-text);
 		font-size: 12.5px;
 		font-weight: 600;
 		line-height: 1.45;
@@ -502,7 +502,7 @@
 		align-items: center;
 		gap: 12px 18px;
 		padding-top: 24px;
-		border-top: 1px solid var(--line);
+		border-top: 1px solid var(--app-border);
 	}
 
 	.save-button {
@@ -511,11 +511,11 @@
 		justify-content: center;
 		min-height: 46px;
 		padding: 11px 18px;
-		border: 1px solid var(--navy);
+		border: 1px solid var(--app-primary-border);
 		border-radius: 10px;
-		background: var(--navy);
-		box-shadow: 0 8px 18px rgb(20 33 61 / 15%);
-		color: var(--white);
+		background: var(--app-primary);
+		box-shadow: var(--app-shadow-sm);
+		color: var(--app-primary-text);
 		font: inherit;
 		font-size: 13.5px;
 		font-weight: 700;
@@ -526,8 +526,8 @@
 	}
 
 	.save-button:hover:not(:disabled) {
-		border-color: #1b2e55;
-		background: #1b2e55;
+		border-color: var(--app-primary-hover);
+		background: var(--app-primary-hover);
 	}
 
 	.save-button:disabled {
@@ -540,7 +540,7 @@
 		align-items: center;
 		min-height: 44px;
 		padding: 4px 2px;
-		color: var(--navy-soft);
+		color: var(--app-link);
 		font-size: 13px;
 		font-weight: 600;
 		text-decoration: underline;

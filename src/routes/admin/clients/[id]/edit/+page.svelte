@@ -78,7 +78,7 @@
 
 	.kicker {
 		margin: 0 0 10px;
-		color: var(--gold-ink);
+		color: var(--app-gold-ink);
 		font-size: 11px;
 		font-weight: 700;
 		letter-spacing: 0.15em;
@@ -94,7 +94,7 @@
 
 	h1 {
 		margin: 0;
-		color: var(--navy);
+		color: var(--app-text);
 		font-family: var(--font-serif);
 		font-size: clamp(2.2rem, 4vw, 2.9rem);
 		font-weight: 700;
@@ -106,45 +106,45 @@
 		display: inline-flex;
 		align-items: center;
 		padding: 5px 10px;
-		border: 1px solid #abefc6;
+		border: 1px solid var(--app-success-border);
 		border-radius: 999px;
-		background: #ecfdf3;
-		color: #067647;
+		background: var(--app-success-bg);
+		color: var(--app-success-text);
 		font-size: 11.5px;
 		font-weight: 700;
 		white-space: nowrap;
 	}
 
 	.status-badge.archived {
-		border-color: #d0d5dd;
-		background: #f2f4f7;
-		color: #475467;
+		border-color: var(--app-border-strong);
+		background: var(--app-surface-soft);
+		color: var(--app-muted-strong);
 	}
 
 	.lede {
 		margin: 14px 0 0;
-		color: var(--muted-strong);
+		color: var(--app-muted-strong);
 		font-size: 15px;
 		line-height: 1.65;
 		text-wrap: pretty;
 	}
 
 	.lede strong {
-		color: var(--navy);
+		color: var(--app-text);
 		font-weight: 700;
 		overflow-wrap: anywhere;
 	}
 
 	.archive-card {
 		padding: clamp(22px, 3.5vw, 30px);
-		border: 1px solid rgb(20 33 61 / 10%);
+		border: 1px solid var(--app-border);
 		border-radius: 16px;
-		background: rgb(255 255 255 / 68%);
+		background: var(--app-surface-glass);
 	}
 
 	.archive-card h2 {
 		margin: 0;
-		color: var(--navy);
+		color: var(--app-text);
 		font-family: var(--font-serif);
 		font-size: 1.35rem;
 		font-weight: 700;
@@ -155,13 +155,13 @@
 	.archive-card p {
 		max-width: 62ch;
 		margin: 10px 0 0;
-		color: var(--muted-strong);
+		color: var(--app-muted-strong);
 		font-size: 13.5px;
 		line-height: 1.65;
 	}
 
 	.archive-card .linked-note {
-		color: var(--navy-soft);
+		color: var(--app-link);
 		font-weight: 600;
 	}
 
@@ -187,25 +187,25 @@
 	}
 
 	.archive-button {
-		border: 1px solid #d92d20;
-		background: var(--white);
-		color: #912018;
+		border: 1px solid var(--app-danger-text);
+		background: var(--app-surface);
+		color: var(--app-danger-text);
 	}
 
 	.archive-button:hover {
-		border-color: #b42318;
-		background: #fef3f2;
+		border-color: var(--app-danger-text);
+		background: var(--app-danger-bg);
 	}
 
 	.restore-button {
-		border: 1px solid var(--navy);
-		background: var(--navy);
-		box-shadow: 0 8px 18px rgb(20 33 61 / 15%);
-		color: var(--white);
+		border: 1px solid var(--app-primary-border);
+		background: var(--app-primary);
+		box-shadow: var(--app-shadow-sm);
+		color: var(--app-primary-text);
 	}
 
 	.restore-button:hover {
-		border-color: #1b2e55;
-		background: #1b2e55;
+		border-color: var(--app-primary-hover);
+		background: var(--app-primary-hover);
 	}
 </style>

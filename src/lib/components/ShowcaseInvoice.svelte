@@ -164,9 +164,9 @@
 	.showcase-frame {
 		container: showcase / inline-size;
 		padding: 14px;
-		border: 1px solid rgb(20 33 61 / 10%);
+		border: 1px solid var(--app-border);
 		border-radius: 28px;
-		background: color-mix(in oklab, var(--white) 78%, transparent);
+		background: color-mix(in oklab, var(--app-surface) 82%, transparent);
 		box-shadow:
 			0 32px 74px rgb(20 33 61 / 16%),
 			inset 0 1px 0 rgb(255 255 255 / 75%);
@@ -191,7 +191,7 @@
 	.control-group legend {
 		margin-block-end: 7px;
 		padding: 0;
-		color: var(--muted);
+		color: var(--app-muted);
 		font-size: 10px;
 		font-weight: 700;
 		letter-spacing: 0.14em;
@@ -212,10 +212,10 @@
 		gap: 6px;
 		min-block-size: 36px;
 		padding: 6px 10px;
-		border: 1px solid rgb(20 33 61 / 12%);
+		border: 1px solid var(--app-border);
 		border-radius: 999px;
-		background: rgb(255 255 255 / 72%);
-		color: var(--muted-strong);
+		background: var(--app-surface-soft);
+		color: var(--app-muted-strong);
 		font-size: 12px;
 		font-weight: 600;
 		line-height: 1;
@@ -230,19 +230,19 @@
 	}
 
 	.chip:hover {
-		border-color: #9aa6bb;
-		color: var(--navy);
+		border-color: var(--app-border-hover);
+		color: var(--app-text);
 	}
 
 	.chip:has(input:checked) {
-		border-color: var(--navy);
-		background: var(--navy);
-		box-shadow: 0 4px 10px rgb(20 33 61 / 18%);
-		color: var(--white);
+		border-color: var(--app-primary);
+		background: var(--app-primary);
+		box-shadow: var(--app-shadow-sm);
+		color: var(--app-primary-text);
 	}
 
 	.chip:has(input:focus-visible) {
-		outline: 3px solid var(--focus);
+		outline: 3px solid var(--app-focus);
 		outline-offset: 2px;
 	}
 
@@ -271,13 +271,14 @@
 	}
 
 	.chip:has(input:checked) .chip-dot {
-		background: var(--gold);
+		background: light-dark(var(--gold), var(--navy));
 		box-shadow: 0 0 0 2px rgb(200 162 74 / 25%);
 		opacity: 1;
 	}
 
 	.sheet-stage {
 		view-transition-name: invoice-showcase;
+		color-scheme: only light;
 		overflow: clip;
 		padding: clamp(14px, 2.8cqi, 26px);
 		border-radius: 20px;
@@ -300,14 +301,14 @@
 		gap: 4px 7px;
 		margin-block-start: 14px;
 		padding-inline: 6px;
-		color: var(--muted-strong);
+		color: var(--app-muted-strong);
 		font-size: 12px;
 		line-height: 1.55;
 		text-wrap: pretty;
 	}
 
 	figcaption strong {
-		color: var(--navy);
+		color: var(--app-text);
 		font-weight: 700;
 	}
 
@@ -317,7 +318,7 @@
 		block-size: 7px;
 		margin-block-start: 2px;
 		border-radius: 50%;
-		background: var(--gold);
+		background: var(--app-gold);
 		box-shadow: 0 0 0 3px rgb(200 162 74 / 22%);
 	}
 

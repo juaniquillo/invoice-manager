@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import ThemeToggle from '#lib/components/ThemeToggle.svelte';
 	import type { ActionData } from './$types';
 
 	let { form }: { form: ActionData } = $props();
@@ -24,6 +25,9 @@
 				<div>
 					<p class="brand-name">Invoice Manager</p>
 					<p class="brand-tagline">Independent invoicing</p>
+				</div>
+				<div class="brand-theme">
+					<ThemeToggle />
 				</div>
 			</div>
 
@@ -134,10 +138,10 @@
 		grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
 		width: 100%;
 		overflow: hidden;
-		border: 1px solid rgb(20 33 61 / 8%);
+		border: 1px solid var(--app-border);
 		border-radius: 24px;
-		background: var(--white);
-		box-shadow: 0 30px 70px rgb(20 33 61 / 16%);
+		background: var(--app-surface);
+		box-shadow: var(--app-shadow-lg);
 	}
 
 	.brand-panel {
@@ -189,6 +193,11 @@
 		display: flex;
 		align-items: center;
 		gap: 12px;
+	}
+
+	.brand-theme {
+		display: flex;
+		margin-inline-start: auto;
 	}
 
 	.brand-mark {
@@ -273,7 +282,7 @@
 		display: flex;
 		align-items: center;
 		padding: clamp(30px, 4.6vw, 56px);
-		background: var(--white);
+		background: var(--app-surface);
 	}
 
 	.form-wrap {
@@ -284,7 +293,7 @@
 
 	.form-kicker {
 		margin: 0 0 12px;
-		color: var(--gold-ink);
+		color: var(--app-gold-ink);
 		font-size: 11px;
 		font-weight: 700;
 		letter-spacing: 0.15em;
@@ -293,7 +302,7 @@
 
 	h1 {
 		margin: 0;
-		color: var(--navy);
+		color: var(--app-text);
 		font-family: var(--font-serif);
 		font-size: clamp(2.1rem, 3vw, 2.55rem);
 		font-weight: 700;
@@ -304,7 +313,7 @@
 
 	.form-intro {
 		margin: 14px 0 0;
-		color: var(--muted-strong);
+		color: var(--app-muted-strong);
 		font-size: 14.5px;
 		line-height: 1.6;
 	}
@@ -321,7 +330,7 @@
 	}
 
 	label {
-		color: var(--navy);
+		color: var(--app-text);
 		font-size: 13px;
 		font-weight: 600;
 	}
@@ -341,7 +350,7 @@
 		border: 0;
 		border-radius: 6px;
 		background: none;
-		color: var(--navy-soft);
+		color: var(--app-link);
 		font: inherit;
 		font-size: 12px;
 		font-weight: 600;
@@ -351,17 +360,17 @@
 	}
 
 	.toggle-password:hover {
-		color: var(--navy);
+		color: var(--app-text);
 	}
 
 	input {
 		width: 100%;
 		min-height: 48px;
 		padding: 11px 14px;
-		border: 1px solid #7d8a9e;
+		border: 1px solid var(--app-border-strong);
 		border-radius: 10px;
-		background: var(--white);
-		color: var(--ink);
+		background: var(--app-surface);
+		color: var(--app-ink);
 		font: inherit;
 		font-size: 1rem;
 		line-height: 1.4;
@@ -371,15 +380,15 @@
 	}
 
 	input:hover {
-		border-color: #5f6e86;
+		border-color: var(--app-border-hover);
 	}
 
 	input:focus {
-		border-color: var(--navy);
+		border-color: var(--app-primary);
 	}
 
 	input[aria-invalid='true'] {
-		border-color: #b42318;
+		border-color: var(--app-danger-text);
 	}
 
 	.form-error {
@@ -388,10 +397,10 @@
 		gap: 10px;
 		margin: 0;
 		padding: 11px 13px;
-		border: 1px solid #f2b8b5;
+		border: 1px solid var(--app-danger-border);
 		border-radius: 10px;
-		background: #fef3f2;
-		color: #912018;
+		background: var(--app-danger-bg);
+		color: var(--app-danger-text);
 		font-size: 13.5px;
 		line-height: 1.5;
 	}
@@ -405,7 +414,7 @@
 		margin-top: 1px;
 		border-radius: 50%;
 		background: #b42318;
-		color: var(--white);
+		color: #ffffff;
 		font-size: 12px;
 		font-weight: 800;
 		line-height: 1;
@@ -419,11 +428,11 @@
 		min-height: 50px;
 		margin-top: 2px;
 		padding: 12px 18px;
-		border: 1px solid var(--navy);
+		border: 1px solid var(--app-primary-border);
 		border-radius: 10px;
-		background: var(--navy);
-		box-shadow: 0 10px 22px rgb(20 33 61 / 18%);
-		color: var(--white);
+		background: var(--app-primary);
+		box-shadow: var(--app-shadow-md);
+		color: var(--app-primary-text);
 		font: inherit;
 		font-size: 15px;
 		font-weight: 700;
@@ -435,8 +444,8 @@
 	}
 
 	.submit:hover:not(:disabled) {
-		border-color: #1b2e55;
-		background: #1b2e55;
+		border-color: var(--app-primary-hover);
+		background: var(--app-primary-hover);
 	}
 
 	.submit:active:not(:disabled) {
@@ -453,12 +462,12 @@
 		gap: 8px;
 		margin-top: 24px;
 		padding-top: 18px;
-		border-top: 1px solid var(--line);
+		border-top: 1px solid var(--app-border);
 	}
 
 	.form-footer p {
 		margin: 0;
-		color: var(--muted-strong);
+		color: var(--app-muted-strong);
 		font-size: 12.5px;
 		line-height: 1.55;
 	}
@@ -468,7 +477,7 @@
 		align-items: center;
 		justify-self: start;
 		min-height: 36px;
-		color: var(--navy-soft);
+		color: var(--app-link);
 		font-size: 12.5px;
 		font-weight: 600;
 		text-decoration: underline;

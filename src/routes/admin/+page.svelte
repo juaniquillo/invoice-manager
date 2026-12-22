@@ -108,7 +108,7 @@
 
 	.kicker {
 		margin: 0 0 10px;
-		color: var(--gold-ink);
+		color: var(--app-gold-ink);
 		font-size: 11px;
 		font-weight: 700;
 		letter-spacing: 0.15em;
@@ -117,7 +117,7 @@
 
 	h1 {
 		margin: 0;
-		color: var(--navy);
+		color: var(--app-text);
 		font-family: var(--font-serif);
 		font-size: clamp(2.2rem, 4vw, 2.9rem);
 		font-weight: 700;
@@ -127,14 +127,14 @@
 
 	.lede {
 		margin: 14px 0 0;
-		color: var(--muted-strong);
+		color: var(--app-muted-strong);
 		font-size: 15px;
 		line-height: 1.65;
 		text-wrap: pretty;
 	}
 
 	.lede strong {
-		color: var(--navy);
+		color: var(--app-text);
 		font-weight: 700;
 		overflow-wrap: anywhere;
 	}
@@ -164,7 +164,7 @@
 		align-items: center;
 		min-height: 36px;
 		padding: 4px 2px;
-		color: var(--navy-soft);
+		color: var(--app-link);
 		font-size: 12.5px;
 		font-weight: 600;
 		text-decoration: underline;
@@ -173,7 +173,7 @@
 
 	h2 {
 		margin: 0;
-		color: var(--navy);
+		color: var(--app-text);
 		font-size: 12px;
 		font-weight: 700;
 		letter-spacing: 0.14em;
@@ -189,14 +189,14 @@
 
 	.stat-card {
 		padding: 18px 20px 17px;
-		border: 1px solid rgb(20 33 61 / 8%);
+		border: 1px solid var(--app-border);
 		border-radius: 14px;
-		background: var(--white);
-		box-shadow: 0 8px 24px rgb(20 33 61 / 5%);
+		background: var(--app-surface);
+		box-shadow: var(--app-shadow-sm);
 	}
 
 	.stat-card dt {
-		color: var(--muted);
+		color: var(--app-muted);
 		font-size: 10.5px;
 		font-weight: 700;
 		letter-spacing: 0.11em;
@@ -211,7 +211,7 @@
 	}
 
 	.stat-value {
-		color: var(--navy);
+		color: var(--app-text);
 		font-family: var(--font-serif);
 		font-size: 2.2rem;
 		font-weight: 700;
@@ -220,17 +220,17 @@
 	}
 
 	.stat-note {
-		color: var(--muted-strong);
+		color: var(--app-muted-strong);
 		font-size: 12px;
 		line-height: 1.45;
 	}
 
 	.panel {
 		padding: clamp(24px, 3.5vw, 34px);
-		border: 1px solid rgb(20 33 61 / 8%);
+		border: 1px solid var(--app-border);
 		border-radius: 18px;
-		background: var(--white);
-		box-shadow: 0 18px 46px rgb(20 33 61 / 9%);
+		background: var(--app-surface);
+		box-shadow: var(--app-shadow-md);
 	}
 
 	.panel-head {
@@ -243,7 +243,7 @@
 
 	.panel-kicker {
 		margin: 0 0 8px;
-		color: var(--gold-ink);
+		color: var(--app-gold-ink);
 		font-size: 10.5px;
 		font-weight: 700;
 		letter-spacing: 0.15em;
@@ -251,7 +251,7 @@
 	}
 
 	.panel h2 {
-		color: var(--navy);
+		color: var(--app-text);
 		font-family: var(--font-serif);
 		font-size: 1.5rem;
 		font-weight: 700;
@@ -265,10 +265,10 @@
 		align-items: center;
 		gap: 7px;
 		padding: 6px 11px;
-		border: 1px solid #f0d58a;
+		border: 1px solid var(--app-gold-border);
 		border-radius: 999px;
-		background: var(--gold-soft);
-		color: var(--gold-ink);
+		background: var(--app-gold-soft);
+		color: var(--app-gold-ink);
 		font-size: 11.5px;
 		font-weight: 700;
 		white-space: nowrap;
@@ -283,15 +283,15 @@
 	}
 
 	.badge.ready {
-		border-color: #abefc6;
-		background: #ecfdf3;
-		color: #067647;
+		border-color: var(--app-success-border);
+		background: var(--app-success-bg);
+		color: var(--app-success-text);
 	}
 
 	.panel-text {
 		max-width: 62ch;
 		margin: 14px 0 0;
-		color: var(--muted-strong);
+		color: var(--app-muted-strong);
 		font-size: 14px;
 		line-height: 1.65;
 		text-wrap: pretty;
@@ -311,11 +311,11 @@
 		justify-content: center;
 		min-height: 44px;
 		padding: 10px 16px;
-		border: 1px solid var(--navy);
+		border: 1px solid var(--app-primary-border);
 		border-radius: 10px;
-		background: var(--navy);
-		box-shadow: 0 8px 18px rgb(20 33 61 / 15%);
-		color: var(--white);
+		background: var(--app-primary);
+		box-shadow: var(--app-shadow-sm);
+		color: var(--app-primary-text);
 		font-size: 13px;
 		font-weight: 700;
 		text-decoration: none;
@@ -325,17 +325,17 @@
 	}
 
 	.button:hover {
-		border-color: #1b2e55;
-		background: #1b2e55;
+		border-color: var(--app-primary-hover);
+		background: var(--app-primary-hover);
 	}
 
 	.prefix-note {
-		color: var(--muted-strong);
+		color: var(--app-muted-strong);
 		font-size: 12.5px;
 	}
 
 	.prefix-note strong {
-		color: var(--navy);
+		color: var(--app-text);
 		letter-spacing: 0.04em;
 	}
 </style>

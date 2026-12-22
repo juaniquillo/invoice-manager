@@ -80,7 +80,7 @@
 		align-items: center;
 		min-height: 44px;
 		padding: 4px 2px;
-		color: var(--navy-soft);
+		color: var(--app-link);
 		font-size: 13px;
 		font-weight: 600;
 		text-decoration: underline;
@@ -89,7 +89,7 @@
 
 	.kicker {
 		margin: 0 0 10px;
-		color: var(--gold-ink);
+		color: var(--app-gold-ink);
 		font-size: 11px;
 		font-weight: 700;
 		letter-spacing: 0.15em;
@@ -98,7 +98,7 @@
 
 	h1 {
 		margin: 0;
-		color: var(--navy);
+		color: var(--app-text);
 		font-family: var(--font-serif);
 		font-size: clamp(2.2rem, 4vw, 2.9rem);
 		font-weight: 700;
@@ -108,7 +108,7 @@
 
 	.lede {
 		margin: 14px 0 0;
-		color: var(--muted-strong);
+		color: var(--app-muted-strong);
 		font-size: 15px;
 		line-height: 1.65;
 		text-wrap: pretty;
@@ -116,15 +116,15 @@
 
 	.empty-card {
 		padding: clamp(24px, 4vw, 38px);
-		border: 1px solid rgb(20 33 61 / 8%);
+		border: 1px solid var(--app-border);
 		border-radius: 18px;
-		background: var(--white);
-		box-shadow: 0 18px 46px rgb(20 33 61 / 9%);
+		background: var(--app-surface);
+		box-shadow: var(--app-shadow-md);
 	}
 
 	.panel-kicker {
 		margin: 0 0 8px;
-		color: var(--gold-ink);
+		color: var(--app-gold-ink);
 		font-size: 10.5px;
 		font-weight: 700;
 		letter-spacing: 0.15em;
@@ -133,7 +133,7 @@
 
 	.empty-card h2 {
 		margin: 0;
-		color: var(--navy);
+		color: var(--app-text);
 		font-family: var(--font-serif);
 		font-size: clamp(1.5rem, 3vw, 1.9rem);
 		font-weight: 700;
@@ -144,7 +144,7 @@
 	.empty-card p {
 		max-width: 58ch;
 		margin: 12px 0 0;
-		color: var(--muted-strong);
+		color: var(--app-muted-strong);
 		font-size: 14px;
 		line-height: 1.65;
 	}
@@ -163,11 +163,11 @@
 		justify-content: center;
 		min-height: 44px;
 		padding: 10px 16px;
-		border: 1px solid var(--navy);
+		border: 1px solid var(--app-primary-border);
 		border-radius: 10px;
-		background: var(--navy);
-		box-shadow: 0 8px 18px rgb(20 33 61 / 15%);
-		color: var(--white);
+		background: var(--app-primary);
+		box-shadow: var(--app-shadow-sm);
+		color: var(--app-primary-text);
 		font-size: 13px;
 		font-weight: 700;
 		text-decoration: none;
@@ -175,8 +175,8 @@
 	}
 
 	.primary-button:hover {
-		border-color: #1b2e55;
-		background: #1b2e55;
+		border-color: var(--app-primary-hover);
+		background: var(--app-primary-hover);
 	}
 
 	.secondary-link {
@@ -184,7 +184,7 @@
 		align-items: center;
 		min-height: 44px;
 		padding: 4px 2px;
-		color: var(--navy-soft);
+		color: var(--app-link);
 		font-size: 13px;
 		font-weight: 600;
 		text-decoration: underline;

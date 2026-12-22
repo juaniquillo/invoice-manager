@@ -148,7 +148,7 @@
 		align-items: center;
 		min-height: 44px;
 		padding: 4px 2px;
-		color: var(--navy-soft);
+		color: var(--app-link);
 		font-size: 13px;
 		font-weight: 600;
 		text-decoration: underline;
@@ -157,7 +157,7 @@
 
 	.kicker {
 		margin: 0 0 10px;
-		color: var(--gold-ink);
+		color: var(--app-gold-ink);
 		font-size: 11px;
 		font-weight: 700;
 		letter-spacing: 0.15em;
@@ -173,7 +173,7 @@
 
 	h1 {
 		margin: 0;
-		color: var(--navy);
+		color: var(--app-text);
 		font-family: var(--font-serif);
 		font-size: clamp(2.2rem, 4vw, 2.9rem);
 		font-weight: 700;
@@ -185,10 +185,10 @@
 		display: inline-flex;
 		align-items: center;
 		padding: 5px 10px;
-		border: 1px solid #f0d58a;
+		border: 1px solid var(--app-gold-border);
 		border-radius: 999px;
-		background: var(--gold-soft);
-		color: var(--gold-ink);
+		background: var(--app-gold-soft);
+		color: var(--app-gold-ink);
 		font-size: 11.5px;
 		font-weight: 700;
 		white-space: nowrap;
@@ -196,14 +196,14 @@
 
 	.lede {
 		margin: 14px 0 0;
-		color: var(--muted-strong);
+		color: var(--app-muted-strong);
 		font-size: 15px;
 		line-height: 1.65;
 		text-wrap: pretty;
 	}
 
 	.lede strong {
-		color: var(--navy);
+		color: var(--app-text);
 		font-weight: 700;
 		overflow-wrap: anywhere;
 	}
@@ -212,31 +212,31 @@
 		max-width: 46rem;
 		margin: 0;
 		padding: 11px 14px;
-		border: 1px solid #abefc6;
+		border: 1px solid var(--app-success-border);
 		border-radius: 10px;
-		background: #ecfdf3;
-		color: #067647;
+		background: var(--app-success-bg);
+		color: var(--app-success-text);
 		font-size: 13.5px;
 		font-weight: 600;
 		line-height: 1.5;
 	}
 
 	.notice.warning {
-		border-color: #fedf89;
-		background: #fffaeb;
-		color: #b54708;
+		border-color: var(--app-warning-border);
+		background: var(--app-warning-bg);
+		color: var(--app-warning-text);
 	}
 
 	.issue-card {
 		padding: clamp(22px, 3.5vw, 30px);
-		border: 1px solid #f0d58a;
+		border: 1px solid var(--app-gold-border);
 		border-radius: 16px;
-		background: rgb(255 255 255 / 76%);
+		background: var(--app-surface-glass);
 	}
 
 	.issue-kicker {
 		margin: 0 0 8px;
-		color: var(--gold-ink);
+		color: var(--app-gold-ink);
 		font-size: 10.5px;
 		font-weight: 700;
 		letter-spacing: 0.15em;
@@ -245,7 +245,7 @@
 
 	.issue-card h2 {
 		margin: 0;
-		color: var(--navy);
+		color: var(--app-text);
 		font-family: var(--font-serif);
 		font-size: 1.35rem;
 		font-weight: 700;
@@ -256,41 +256,41 @@
 	.issue-card p {
 		max-width: 66ch;
 		margin: 10px 0 0;
-		color: var(--muted-strong);
+		color: var(--app-muted-strong);
 		font-size: 13.5px;
 		line-height: 1.65;
 	}
 
 	.issue-card p strong {
-		color: var(--navy);
+		color: var(--app-text);
 		font-weight: 700;
 		white-space: nowrap;
 	}
 
 	.issue-card .issue-note {
 		margin-top: 8px;
-		color: var(--muted);
+		color: var(--app-muted);
 		font-size: 12.5px;
 	}
 
 	.issue-warning {
 		margin-top: 14px;
 		padding: 12px 14px;
-		border: 1px solid #fedf89;
+		border: 1px solid var(--app-warning-border);
 		border-radius: 10px;
-		background: #fffaeb;
+		background: var(--app-warning-bg);
 	}
 
 	.issue-card .issue-warning p {
 		max-width: none;
 		margin: 0;
-		color: #93370d;
+		color: var(--app-warning-text);
 		font-size: 13px;
 		line-height: 1.55;
 	}
 
 	.issue-card .issue-warning strong {
-		color: #7a2e0e;
+		color: var(--app-warning-text);
 		white-space: normal;
 	}
 
@@ -304,11 +304,11 @@
 		gap: 9px;
 		min-height: 44px;
 		padding: 10px 16px;
-		border: 1px solid var(--navy);
+		border: 1px solid var(--app-primary-border);
 		border-radius: 10px;
-		background: var(--navy);
-		box-shadow: 0 8px 18px rgb(20 33 61 / 15%);
-		color: var(--white);
+		background: var(--app-primary);
+		box-shadow: var(--app-shadow-sm);
+		color: var(--app-primary-text);
 		font-size: 13px;
 		font-weight: 700;
 		list-style: none;
@@ -332,28 +332,28 @@
 	}
 
 	.issue-confirm[open] .issue-summary {
-		background: #1b2e55;
+		background: var(--app-primary-hover);
 	}
 
 	.confirm-panel {
 		margin-top: 12px;
 		padding: 16px 18px;
-		border: 1px solid #f2b8b5;
+		border: 1px solid var(--app-danger-border);
 		border-radius: 12px;
-		background: #fff8f7;
+		background: var(--app-danger-bg);
 	}
 
 	.issue-card .confirm-panel p {
 		max-width: 68ch;
 		margin: 0;
-		color: #5f2120;
+		color: var(--app-danger-text);
 		font-size: 13px;
 		line-height: 1.6;
 	}
 
 	.issue-card .confirm-panel .confirm-title {
 		margin-bottom: 6px;
-		color: #7a271a;
+		color: var(--app-danger-text);
 		font-family: var(--font-serif);
 		font-size: 1.15rem;
 		font-weight: 700;
@@ -363,7 +363,7 @@
 
 	.issue-card .confirm-panel .confirm-note {
 		margin-top: 8px;
-		color: #7a3b36;
+		color: var(--app-danger-text);
 		font-size: 12.5px;
 	}
 
@@ -384,10 +384,10 @@
 		justify-content: center;
 		min-height: 44px;
 		padding: 10px 16px;
-		border: 1px solid #9a6b67;
+		border: 1px solid var(--app-danger-border);
 		border-radius: 10px;
-		background: var(--white);
-		color: #5f2120;
+		background: var(--app-surface);
+		color: var(--app-danger-text);
 		font: inherit;
 		font-size: 13px;
 		font-weight: 700;
@@ -398,8 +398,8 @@
 	}
 
 	.cancel-issue-button:hover {
-		border-color: #7a3b36;
-		background: #fff1ef;
+		border-color: var(--app-danger-text);
+		background: var(--app-danger-bg);
 	}
 
 	.issue-card form,
@@ -420,11 +420,11 @@
 		justify-content: center;
 		min-height: 44px;
 		padding: 10px 16px;
-		border: 1px solid var(--navy);
+		border: 1px solid var(--app-primary-border);
 		border-radius: 10px;
-		background: var(--navy);
-		box-shadow: 0 8px 18px rgb(20 33 61 / 15%);
-		color: var(--white);
+		background: var(--app-primary);
+		box-shadow: var(--app-shadow-sm);
+		color: var(--app-primary-text);
 		font: inherit;
 		font-size: 13px;
 		font-weight: 700;
@@ -435,8 +435,8 @@
 	}
 
 	.issue-button:hover:not(:disabled) {
-		border-color: #1b2e55;
-		background: #1b2e55;
+		border-color: var(--app-primary-hover);
+		background: var(--app-primary-hover);
 	}
 
 	.issue-button:disabled {
@@ -450,7 +450,7 @@
 		align-items: center;
 		min-height: 44px;
 		padding: 4px 2px;
-		color: var(--navy-soft);
+		color: var(--app-link);
 		font-size: 13px;
 		font-weight: 600;
 		text-decoration: underline;
@@ -459,14 +459,14 @@
 
 	.delete-card {
 		padding: clamp(22px, 3.5vw, 30px);
-		border: 1px solid #f2b8b5;
+		border: 1px solid var(--app-danger-border);
 		border-radius: 16px;
-		background: rgb(255 255 255 / 68%);
+		background: var(--app-surface-glass);
 	}
 
 	.panel-kicker {
 		margin: 0 0 8px;
-		color: #912018;
+		color: var(--app-danger-text);
 		font-size: 10.5px;
 		font-weight: 700;
 		letter-spacing: 0.15em;
@@ -475,7 +475,7 @@
 
 	.delete-card h2 {
 		margin: 0;
-		color: var(--navy);
+		color: var(--app-text);
 		font-family: var(--font-serif);
 		font-size: 1.35rem;
 		font-weight: 700;
@@ -486,7 +486,7 @@
 	.delete-card p {
 		max-width: 62ch;
 		margin: 10px 0 0;
-		color: var(--muted-strong);
+		color: var(--app-muted-strong);
 		font-size: 13.5px;
 		line-height: 1.65;
 	}
@@ -501,10 +501,10 @@
 		justify-content: center;
 		min-height: 44px;
 		padding: 10px 16px;
-		border: 1px solid #d92d20;
+		border: 1px solid var(--app-danger-text);
 		border-radius: 10px;
-		background: var(--white);
-		color: #912018;
+		background: var(--app-surface);
+		color: var(--app-danger-text);
 		font: inherit;
 		font-size: 13px;
 		font-weight: 700;
@@ -515,7 +515,7 @@
 	}
 
 	.delete-button:hover {
-		border-color: #b42318;
-		background: #fef3f2;
+		border-color: var(--app-danger-text);
+		background: var(--app-danger-bg);
 	}
 </style>
