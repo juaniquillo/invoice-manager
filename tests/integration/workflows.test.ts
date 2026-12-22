@@ -67,6 +67,7 @@ interface DraftOptions {
 	title?: string;
 	balanceAmount?: string;
 	taxLabel?: string;
+	language?: string;
 }
 
 async function createDraft(baseUrl: string, cookie: string, options: DraftOptions = {}) {
@@ -79,7 +80,8 @@ async function createDraft(baseUrl: string, cookie: string, options: DraftOption
 		price = '50.00',
 		title = 'Consulting',
 		balanceAmount,
-		taxLabel = 'Draft'
+		taxLabel = 'Draft',
+		language
 	} = options;
 	const items: Array<[string, string]> = [
 		['clientId', clientId],
@@ -97,6 +99,7 @@ async function createDraft(baseUrl: string, cookie: string, options: DraftOption
 		['itemUnitPrice', price]
 	];
 	if (template !== null) items.splice(1, 0, ['template', template]);
+	if (language !== undefined) items.push(['language', language]);
 	if (balanceAmount) {
 		items.push(
 			['balanceEnabled', 'on'],
@@ -112,26 +115,28 @@ async function createDraft(baseUrl: string, cookie: string, options: DraftOption
 }
 
 async function saveDraft(baseUrl: string, cookie: string, id: number, options: DraftOptions = {}) {
-	const { template = 'classic', price = '50.00', title = 'Consulting' } = options;
+	const { template = 'classic', language, price = '50.00', title = 'Consulting' } = options;
+	const items: Array<[string, string]> = [
+		['clientId', '1'],
+		['template', template ?? 'classic'],
+		['statusLabel', 'Draft'],
+		['issueDate', '2026-12-21'],
+		['dueDateLabel', 'Due on receipt'],
+		['taxMode', 'none'],
+		['taxRate', ''],
+		['terms', 'Draft terms'],
+		['paymentInstructions', 'Draft payment'],
+		['notes', 'Draft notes'],
+		['itemTitle', title],
+		['itemDescription', 'Line item detail'],
+		['itemQuantity', '1'],
+		['itemUnitPrice', price]
+	];
+	if (language !== undefined) items.push(['language', language]);
 	return httpRequest(baseUrl, `/admin/invoices/${id}/edit?/save`, {
 		method: 'POST',
 		cookie,
-		form: formEntries([
-			['clientId', '1'],
-			['template', template ?? 'classic'],
-			['statusLabel', 'Draft'],
-			['issueDate', '2026-12-21'],
-			['dueDateLabel', 'Due on receipt'],
-			['taxMode', 'none'],
-			['taxRate', ''],
-			['terms', 'Draft terms'],
-			['paymentInstructions', 'Draft payment'],
-			['notes', 'Draft notes'],
-			['itemTitle', title],
-			['itemDescription', 'Line item detail'],
-			['itemQuantity', '1'],
-			['itemUnitPrice', price]
-		])
+		form: formEntries(items)
 	});
 }
 
@@ -1082,6 +1087,255 @@ test('issue confirmation, voiding, and replacement draft workflow', async () => 
 				form: formEntries([])
 			});
 			assert.equal(response.status, 404);
+		} finally {
+			db.close();
+		}
+	});
+});
+
+test('invoice translation: Spanish labels, dates, watermarks, locking, and replacement copy', async () => {
+	await withTestApp(async ({ baseUrl, databasePath }) => {
+		const { cookie } = await login(baseUrl);
+		const db = new Database(databasePath, { readonly: true });
+
+		try {
+			let response = await postSettings(baseUrl, cookie, 'studio', {
+				defaultInvoiceLanguage: 'fr'
+			});
+			assert.equal(response.status, 400);
+			assert.match(response.text, /Choose a valid invoice language\./);
+			assert.equal(settingsRow(db).default_invoice_language, 'en');
+
+			response = await postSettings(baseUrl, cookie, 'studio', {
+				defaultInvoiceLanguage: 'es'
+			});
+			assert.equal(response.status, 200);
+			assert.match(response.text, /Settings saved\./);
+			assert.equal(settingsRow(db).default_invoice_language, 'es');
+
+			response = await httpRequest(baseUrl, '/admin/settings', { cookie });
+			assert.equal(response.status, 200);
+			assert.equal(isChecked(response.text, 'defaultInvoiceLanguage', 'es'), true);
+			assert.equal(isChecked(response.text, 'defaultInvoiceLanguage', 'en'), false);
+			assert.match(response.text, /Default invoice language/);
+			assert.match(response.text, /Factura · Vence · Total a pagar/);
+
+			response = await httpRequest(baseUrl, '/admin/invoices/new', { cookie });
+			assert.equal(response.status, 200);
+			assert.equal(isChecked(response.text, 'template', 'studio'), true);
+			assert.equal(isChecked(response.text, 'language', 'es'), true);
+			assert.match(response.text, /Invoice language/);
+			assert.match(response.text, /Translates invoice labels and dates/);
+			assert.match(response.text, /Factura · Vence · Total a pagar/);
+
+			const richEntries = (language: string) =>
+				formEntries([
+					['clientId', '1'],
+					['template', 'editorial'],
+					['language', language],
+					['statusLabel', 'Deposit · 50%'],
+					['issueDate', '2026-12-21'],
+					['dueDateLabel', 'Due in 30 days'],
+					['taxMode', 'tax'],
+					['taxRate', '11.5'],
+					['terms', '50% deposit on signing.\nSecond line.'],
+					['paymentInstructions', 'ACH or bank transfer.'],
+					['notes', 'Thank you for your business.'],
+					['balanceEnabled', 'on'],
+					['balanceLabel', 'Balance on delivery'],
+					['balanceAmount', '1,000.00'],
+					['itemTitle', 'Design sprint'],
+					['itemDescription', 'Discovery and wireframes\nTwo workshops'],
+					['itemQuantity', '1.5'],
+					['itemUnitPrice', '1,000.00'],
+					['itemTitle', 'Hosting'],
+					['itemDescription', 'Managed hosting'],
+					['itemQuantity', '12'],
+					['itemUnitPrice', '25.50']
+				]);
+			response = await httpRequest(baseUrl, '/admin/invoices/new?/save', {
+				method: 'POST',
+				cookie,
+				form: richEntries('es')
+			});
+			assert.equal(response.status, 303);
+			assert.equal(response.location, '/admin/invoices/2/edit?notice=created');
+			assert.equal(invoiceRow(db, 2)!.language, 'es');
+			assert.equal(invoiceRow(db, 2)!.template, 'editorial');
+
+			response = await httpRequest(baseUrl, '/admin/invoices/2/edit', { cookie });
+			assert.equal(response.status, 200);
+			assert.equal(isChecked(response.text, 'template', 'editorial'), true);
+			assert.equal(isChecked(response.text, 'language', 'es'), true);
+			assert.equal(isChecked(response.text, 'language', 'en'), false);
+
+			response = await httpRequest(baseUrl, '/admin/invoices/2/edit?/save', {
+				method: 'POST',
+				cookie,
+				form: richEntries('fr')
+			});
+			assert.equal(response.status, 400);
+			assert.match(response.text, /Choose a valid invoice language\./);
+			assert.equal(invoiceRow(db, 2)!.language, 'es');
+
+			response = await httpRequest(baseUrl, '/admin/invoices/2/edit?/save', {
+				method: 'POST',
+				cookie,
+				form: richEntries('en')
+			});
+			assert.equal(response.status, 200);
+			assert.equal(invoiceRow(db, 2)!.language, 'en');
+
+			response = await httpRequest(baseUrl, '/admin/invoices/2/edit?/save', {
+				method: 'POST',
+				cookie,
+				form: richEntries('es')
+			});
+			assert.equal(response.status, 200);
+			assert.equal(invoiceRow(db, 2)!.language, 'es');
+
+			response = await issueDraft(baseUrl, cookie, 2, true);
+			assert.equal(response.status, 303);
+			assert.equal(response.location, '/admin/invoices/2?notice=issued');
+			assert.equal(invoiceRow(db, 2)!.number, 'JQ-2026-001');
+			assert.equal(invoiceRow(db, 2)!.language, 'es');
+
+			response = await httpRequest(baseUrl, '/admin/invoices/2?notice=issued', { cookie });
+			assert.equal(response.status, 200);
+			assert.match(response.text, /data-template="editorial"/);
+			assert.match(response.text, /Issued invoice/);
+			assert.match(response.text, /Download PDF/);
+			assert.match(response.text, /Void this invoice/);
+			for (const text of [
+				'Factura',
+				'Documento de facturación',
+				'Número de factura',
+				'De',
+				'Facturar a',
+				'Fecha',
+				'Vence',
+				'Moneda',
+				'Descripción',
+				'Cant.',
+				'Precio',
+				'Importe',
+				'Condiciones',
+				'Pago',
+				'Notas',
+				'Total a pagar',
+				'21 de diciembre de 2026',
+				'50% deposit on signing.',
+				'ACH or bank transfer.',
+				'Thank you for your business.',
+				'Balance on delivery'
+			]) {
+				assert.ok(response.text.includes(text), `Missing Spanish/entered text: ${text}`);
+			}
+			assert.match(response.text, /IVU[\s\S]{0,100}11\.5%/);
+			for (const english of [
+				'Bill to',
+				'Total due',
+				'Not included',
+				'December 21, 2026',
+				'Billing document',
+				'Invoice number'
+			]) {
+				assert.ok(!response.text.includes(english), `Unexpected English label: ${english}`);
+			}
+
+			response = await httpRequest(baseUrl, '/admin/invoices/2?/void', {
+				method: 'POST',
+				cookie,
+				form: formEntries([['voidReason', 'Issued by mistake']])
+			});
+			assert.equal(response.status, 303);
+			assert.equal(response.location, '/admin/invoices/2?notice=voided');
+			assert.equal(invoiceRow(db, 2)!.language, 'es');
+
+			response = await httpRequest(baseUrl, '/admin/invoices/2?notice=voided', { cookie });
+			assert.equal(response.status, 200);
+			assert.match(response.text, />ANULADA</);
+			assert.doesNotMatch(response.text, />VOID</);
+			assert.match(response.text, /Facturar a/);
+			assert.match(response.text, /Download voided copy/);
+
+			response = await httpRequest(baseUrl, '/admin/invoices/2?/duplicate', {
+				method: 'POST',
+				cookie,
+				form: formEntries([])
+			});
+			assert.equal(response.status, 303);
+			assert.equal(response.location, '/admin/invoices/3/edit?notice=duplicated');
+			assert.equal(invoiceRow(db, 3)!.language, 'es');
+			assert.equal(invoiceRow(db, 3)!.template, 'editorial');
+
+			response = await httpRequest(baseUrl, '/admin/invoices/3/edit?notice=duplicated', { cookie });
+			assert.equal(response.status, 200);
+			assert.equal(isChecked(response.text, 'language', 'es'), true);
+			assert.match(response.text, /Replacement draft created/);
+
+			response = await issueDraft(baseUrl, cookie, 3, true);
+			assert.equal(response.status, 303);
+			assert.equal(response.location, '/admin/invoices/3?notice=issued');
+			assert.equal(invoiceRow(db, 3)!.number, 'JQ-2026-002');
+			assert.equal(invoiceRow(db, 3)!.language, 'es');
+
+			response = await httpRequest(baseUrl, '/admin/invoices/1', { cookie });
+			assert.equal(response.status, 200);
+			assert.match(response.text, /Bill to/);
+			assert.match(response.text, /Total due/);
+			assert.match(response.text, /December 9, 2026/);
+			assert.doesNotMatch(response.text, /Facturar a/);
+			assert.doesNotMatch(response.text, /Total a pagar/);
+			assert.equal(invoiceRow(db, 1)!.language, 'en');
+
+			let nextId = 4;
+			let sequence = 3;
+			for (const template of ['classic', 'minimal', 'studio', 'ledger']) {
+				response = await createDraft(baseUrl, cookie, { template, language: 'es' });
+				assert.equal(response.status, 303);
+				assert.equal(response.location, `/admin/invoices/${nextId}/edit?notice=created`);
+
+				response = await issueDraft(baseUrl, cookie, nextId, true);
+				assert.equal(response.status, 303);
+				assert.equal(response.location, `/admin/invoices/${nextId}?notice=issued`);
+				const row = invoiceRow(db, nextId)!;
+				assert.equal(row.number, `JQ-2026-00${sequence}`);
+				assert.equal(row.template, template);
+				assert.equal(row.language, 'es');
+
+				response = await httpRequest(baseUrl, `/admin/invoices/${nextId}`, { cookie });
+				assert.equal(response.status, 200);
+				assert.match(response.text, new RegExp(`data-template="${template}"`));
+				for (const text of [
+					'Factura',
+					'Facturar a',
+					'Descripción',
+					'Importe',
+					'Condiciones',
+					'Pago',
+					'Notas',
+					'No incluido',
+					'Total a pagar',
+					'21 de diciembre de 2026'
+				]) {
+					assert.ok(response.text.includes(text), `Missing Spanish text for ${template}: ${text}`);
+				}
+				for (const english of ['Bill to', 'Total due', 'Not included', 'December 21, 2026']) {
+					assert.ok(
+						!response.text.includes(english),
+						`Unexpected English label for ${template}: ${english}`
+					);
+				}
+
+				nextId += 1;
+				sequence += 1;
+			}
+
+			response = await createDraft(baseUrl, cookie, { template: 'classic' });
+			assert.equal(response.status, 303);
+			assert.equal(response.location, '/admin/invoices/8/edit?notice=created');
+			assert.equal(invoiceRow(db, 8)!.language, 'en');
 		} finally {
 			db.close();
 		}

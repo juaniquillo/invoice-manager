@@ -1,12 +1,13 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import InvoiceDocument from '#lib/components/InvoiceDocument.svelte';
-	import { INVOICE_LIMITS } from '../../../../lib/invoices';
+	import { INVOICE_LIMITS, getInvoiceLabels } from '../../../../lib/invoices';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
 
 	const invoicesHref = resolve('/admin/invoices');
+	const voidWatermark = $derived(getInvoiceLabels(data.document.language).voidWatermark);
 </script>
 
 <svelte:head>
@@ -91,7 +92,7 @@
 		<InvoiceDocument invoice={data.document} />
 		{#if data.voided}
 			<div class="void-overlay" aria-hidden="true">
-				<span>VOID</span>
+				<span>{voidWatermark}</span>
 			</div>
 		{/if}
 	</div>

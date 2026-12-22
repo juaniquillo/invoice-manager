@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import { tick, untrack } from 'svelte';
+	import LanguagePicker from './LanguagePicker.svelte';
 	import TemplatePicker from './TemplatePicker.svelte';
 	import {
 		INVOICE_LIMITS,
@@ -331,6 +332,23 @@
 				/>
 				{#if errors.template}
 					<p class="field-error" id="template-error">{errors.template}</p>
+				{/if}
+			</div>
+
+			<div class="field field-wide">
+				<span class="field-label" id="language-label">Invoice language</span>
+				<p class="hint" id="language-hint">
+					Translates invoice labels and dates. Line items, terms, payment instructions, and notes
+					stay exactly as you type them.
+				</p>
+				<LanguagePicker
+					name="language"
+					value={values.language}
+					labelledby="language-label"
+					describedby={errors.language ? 'language-hint language-error' : 'language-hint'}
+				/>
+				{#if errors.language}
+					<p class="field-error" id="language-error">{errors.language}</p>
 				{/if}
 			</div>
 		</div>

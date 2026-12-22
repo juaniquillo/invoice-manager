@@ -4,11 +4,13 @@
 		formatMoney,
 		formatQuantityMilli,
 		formatTaxRateBps,
+		getInvoiceLabels,
 		type InvoiceDocumentData
 	} from '../invoices';
 
 	let { invoice }: { invoice: InvoiceDocumentData } = $props();
 
+	const labels = $derived(getInvoiceLabels(invoice.language));
 	const footerName = $derived(invoice.issuer.footerName.trim() || invoice.issuer.name.trim());
 	const brandInitial = $derived.by(() => {
 		const source = footerName || invoice.issuer.name;
@@ -23,17 +25,17 @@
 	);
 </script>
 
-<article class="sheet" data-template="classic" aria-label={`Invoice ${invoice.number}`}>
+<article class="sheet" data-template="classic" aria-label={`${labels.invoice} ${invoice.number}`}>
 	<header class="top">
 		<div class="brand">
 			<div class="brand-mark" aria-hidden="true">{brandInitial}</div>
 			<div>
-				<div class="brand-kicker">Invoice</div>
-				<div class="brand-sub">{footerName || invoice.issuer.name || 'Invoice'}</div>
+				<div class="brand-kicker">{labels.invoice}</div>
+				<div class="brand-sub">{footerName || invoice.issuer.name || labels.invoice}</div>
 			</div>
 		</div>
 		<div class="doc">
-			<div class="doc-label">Number</div>
+			<div class="doc-label">{labels.number}</div>
 			<div class="doc-number">{invoice.number}</div>
 			{#if invoice.statusLabel}
 				<div class="doc-status">{invoice.statusLabel}</div>
@@ -41,9 +43,9 @@
 		</div>
 	</header>
 
-	<section class="meta" aria-label="Invoice details">
+	<section class="meta" aria-label={labels.invoiceDetails}>
 		<div>
-			<div class="label">From</div>
+			<div class="label">{labels.from}</div>
 			<div class="name">{invoice.issuer.name}</div>
 			{#if invoice.issuer.address}
 				<div class="multiline">{invoice.issuer.address}</div>
@@ -56,7 +58,7 @@
 			{/if}
 		</div>
 		<div>
-			<div class="label">Bill to</div>
+			<div class="label">{labels.billTo}</div>
 			<div class="name">{invoice.client.name}</div>
 			{#if invoice.client.company}
 				<div>{invoice.client.company}</div>
@@ -69,20 +71,23 @@
 			{/if}
 		</div>
 		<div class="dates">
-			<div><span class="label">Date</span><span>{formatLongIsoDate(invoice.issueDate)}</span></div>
-			<div><span class="label">Due</span><span>{invoice.dueDateLabel}</span></div>
-			<div><span class="label">Currency</span><span>{invoice.currency}</span></div>
+			<div>
+				<span class="label">{labels.date}</span>
+				<span>{formatLongIsoDate(invoice.issueDate, invoice.language)}</span>
+			</div>
+			<div><span class="label">{labels.due}</span><span>{invoice.dueDateLabel}</span></div>
+			<div><span class="label">{labels.currency}</span><span>{invoice.currency}</span></div>
 		</div>
 	</section>
 
-	<section class="table-wrap" aria-label="Line items">
+	<section class="table-wrap" aria-label={labels.lineItems}>
 		<table>
 			<thead>
 				<tr>
-					<th scope="col">Description</th>
-					<th scope="col" class="num">Qty</th>
-					<th scope="col" class="num">Price</th>
-					<th scope="col" class="num">Amount</th>
+					<th scope="col">{labels.description}</th>
+					<th scope="col" class="num">{labels.qty}</th>
+					<th scope="col" class="num">{labels.price}</th>
+					<th scope="col" class="num">{labels.amount}</th>
 				</tr>
 			</thead>
 			<tbody>
@@ -107,34 +112,34 @@
 		{#if hasTerms}
 			<div class="terms">
 				{#if invoice.terms.trim()}
-					<div class="label">Terms</div>
+					<div class="label">{labels.terms}</div>
 					<p class="multiline">{invoice.terms}</p>
 				{/if}
 				{#if invoice.paymentInstructions.trim()}
-					<div class="label">Payment</div>
+					<div class="label">{labels.payment}</div>
 					<p class="multiline">{invoice.paymentInstructions}</p>
 				{/if}
 			</div>
 		{/if}
 
-		<div class="totals" aria-label="Totals">
+		<div class="totals" aria-label={labels.totals}>
 			<div>
-				<span>Subtotal</span>
+				<span>{labels.subtotal}</span>
 				<span>{formatMoney(invoice.subtotalCents, invoice.currency)}</span>
 			</div>
 			{#if invoice.taxRateBps > 0}
 				<div>
-					<span>Tax (IVU) · {formatTaxRateBps(invoice.taxRateBps)}%</span>
+					<span>{labels.tax} · {formatTaxRateBps(invoice.taxRateBps)}%</span>
 					<span>{formatMoney(invoice.taxCents, invoice.currency)}</span>
 				</div>
 			{:else}
 				<div>
-					<span>Tax (IVU)</span>
-					<span>Not included</span>
+					<span>{labels.tax}</span>
+					<span>{labels.notIncluded}</span>
 				</div>
 			{/if}
 			<div class="total">
-				<span>Total due</span>
+				<span>{labels.totalDue}</span>
 				<span>{formatMoney(invoice.totalCents, invoice.currency)}</span>
 			</div>
 			{#if balance}
@@ -148,14 +153,14 @@
 
 	{#if invoice.notes.trim()}
 		<section class="notes">
-			<div class="label">Notes</div>
+			<div class="label">{labels.notes}</div>
 			<p class="multiline">{invoice.notes}</p>
 		</section>
 	{/if}
 
 	<footer class="footer">
 		<span>{footerName}</span>
-		<span>Invoice {invoice.number}</span>
+		<span>{labels.invoice} {invoice.number}</span>
 	</footer>
 </article>
 

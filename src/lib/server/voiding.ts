@@ -86,6 +86,7 @@ export function duplicateVoidedInvoiceAsDraft(sourceId: number): DuplicateInvoic
 					status: 'draft',
 					statusLabel: source.statusLabel,
 					template: source.template,
+					language: source.language,
 					issueDate: source.issueDate,
 					dueDateLabel: source.dueDateLabel,
 					currency: source.currency,
