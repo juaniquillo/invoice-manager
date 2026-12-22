@@ -62,24 +62,62 @@ Drafts stay unnumbered and editable until they are issued. Issued invoices are r
 
 ## Scripts
 
-| Command                | What it does                                                        |
-| ---------------------- | ------------------------------------------------------------------- |
-| `npm run dev`          | Starts the development server on port 5173.                         |
-| `npm run dev:lan`      | Starts the dev server on all interfaces for quick phone testing.    |
-| `npm run build`        | Builds the production server with `adapter-node`.                   |
-| `npm run start`        | Runs the production build on `127.0.0.1:3000`.                      |
-| `npm run start:lan`    | Runs the production build on the LAN with automatic `ORIGIN` setup. |
-| `npm run preview`      | Previews the Vite build.                                            |
-| `npm run check`        | Runs TypeScript and Svelte diagnostics.                             |
-| `npm run lint`         | Checks formatting with Prettier and runs ESLint.                    |
-| `npm run format`       | Formats the project files.                                          |
-| `npm run db:generate`  | Generates a SQL migration from schema changes.                      |
-| `npm run db:migrate`   | Applies pending migrations to the database.                         |
-| `npm run db:seed`      | Loads the sample data if it is not already present.                 |
-| `npm run db:setup`     | Runs `db:migrate` followed by `db:seed`.                            |
-| `npm run db:backup`    | Creates a verified, WAL-safe SQLite backup.                         |
-| `npm run db:restore`   | Restores a backup after validation and a safety backup.             |
-| `npm run admin:create` | Creates the single administrator account (email + password).        |
+| Command                    | What it does                                                                |
+| -------------------------- | --------------------------------------------------------------------------- |
+| `npm run dev`              | Starts the development server on port 5173.                                 |
+| `npm run dev:lan`          | Starts the dev server on all interfaces for quick phone testing.            |
+| `npm run build`            | Builds the production server with `adapter-node`.                           |
+| `npm run start`            | Runs the production build on `127.0.0.1:3000`.                              |
+| `npm run start:lan`        | Runs the production build on the LAN with automatic `ORIGIN` setup.         |
+| `npm run preview`          | Previews the Vite build.                                                    |
+| `npm run check`            | Runs TypeScript and Svelte diagnostics.                                     |
+| `npm run test`             | Runs fast unit tests using Node’s test runner through `tsx`.                |
+| `npm run test:integration` | Builds, then runs temporary-database HTTP, auth, backup, and restore tests. |
+| `npm run verify`           | Runs `check`, unit tests, build, and integration tests.                     |
+| `npm run lint`             | Checks formatting with Prettier and runs ESLint.                            |
+| `npm run format`           | Formats the project files.                                                  |
+| `npm run db:generate`      | Generates a SQL migration from schema changes.                              |
+| `npm run db:migrate`       | Applies pending migrations to the database.                                 |
+| `npm run db:seed`          | Loads the sample data if it is not already present.                         |
+| `npm run db:setup`         | Runs `db:migrate` followed by `db:seed`.                                    |
+| `npm run db:backup`        | Creates a verified, WAL-safe SQLite backup.                                 |
+| `npm run db:restore`       | Restores a backup after validation and a safety backup.                     |
+| `npm run admin:create`     | Creates the single administrator account (email + password).                |
+
+## Local tests
+
+The test suite uses Node’s built-in test runner through the existing `tsx` dependency; no browser-test dependency is required.
+
+```sh
+npm run test              # fast unit tests, no server or database
+npm run test:integration  # builds, then runs HTTP/auth/issuer/backup tests on temp databases
+npm run verify            # check + unit tests + build + integration tests
+```
+
+Test coverage lives in:
+
+- `tests/unit/invoices.test.ts` — quantities, prices, tax, rounding, dates, numbering, and templates.
+- `tests/unit/backup-utils.test.ts` — backup filenames, directories, WAL-safe copies, and sidecar cleanup.
+- `tests/integration/workflows.test.ts` — client management, draft editor validation/calculations/templates, issuing, numbering, snapshots, concurrency, and lock enforcement.
+- `tests/integration/auth-server.test.ts` — local production login/logout, HTTP vs HTTPS cookie flags, launcher validation, and LAN mode.
+- `tests/integration/backup-restore.test.ts` — backup/restore roundtrip, safety backups, WAL/SHM cleanup, confirmation prompt, and invalid-backup rejection.
+
+All integration tests use temporary databases, random ports, and cleaned-up temporary folders; the real `data/invoices.sqlite` is never modified.
+
+### Manual smoke checklist
+
+Run through these before relying on a new build:
+
+1. `npm run verify` passes.
+2. `npm run dev` → sign in → Settings → Clients → create, search, edit, archive, and restore a client.
+3. Settings → choose a default template from the preview cards → save.
+4. New invoice → select a client → switch templates → add two line items with decimals → add IVU → save, reload, and verify totals and values persist.
+5. Issue the draft → verify its number, template, frozen details, and lock → Download PDF and confirm the page layout.
+6. Check all five templates in the issued preview and confirm each PDF prints on one page for a short invoice.
+7. Repeat the draft editor and preview on a narrow/mobile viewport; confirm there is no horizontal page overflow.
+8. On a trusted network: `npm run build && npm run start:lan` → open the printed URL on your phone → log in and open an issued invoice.
+9. Backup drill: `npm run db:backup` → confirm the `.sqlite` file exists → test restore only against a temporary or copied database.
+10. Confirm an issued invoice refuses edit, save, re-issue, and delete.
 
 ## Local production and phone access
 
@@ -196,6 +234,7 @@ When an invoice is issued, the issuer and client details are copied onto the row
 - `src/lib/server/db/` — database schema, connection, and client.
 - `drizzle/` — versioned SQL migrations. `0003_due_date_label_default.sql` updates the English due-date default while backing up and restoring `invoice_items` around SQLite’s table rebuild.
 - `scripts/` — command-line tasks: `seed.ts`, `create-admin.ts`, `backup.ts`, `restore.ts`, `backup-utils.ts`, and `start-server.mjs`.
+- `tests/` — unit and integration tests using Node’s built-in test runner via `tsx`.
 - `data/` — local data ignored by Git, including `data/backups/`.
 - `reference/HDLC-2026-001.html` — original Spanish invoice kept untouched as a visual and print reference.
 - `static/` — public files.

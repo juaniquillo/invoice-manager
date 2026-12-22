@@ -40,5 +40,12 @@ export default defineConfig(
 		// Override or add rule settings here, such as:
 		// 'svelte/button-has-type': 'error'
 		rules: {}
+	},
+	{
+		// node:test registers tests by calling test(...), which returns a promise.
+		files: ['tests/**/*.ts'],
+		rules: {
+			'@typescript-eslint/no-floating-promises': 'off'
+		}
 	}
 );

@@ -1,0 +1,766 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import Database from 'better-sqlite3';
+import {
+	adminSettingsEntries,
+	formEntries,
+	hasCurrentNav,
+	httpRequest,
+	login,
+	withTestApp
+} from './helpers';
+
+function isChecked(html: string, name: string, value: string): boolean {
+	const inputs = [...html.matchAll(/<input\b[^>]*>/g)].map((match) => match[0]);
+	const input = inputs.find(
+		(tag) =>
+			tag.includes('type="radio"') &&
+			tag.includes(`name="${name}"`) &&
+			tag.includes(`value="${value}"`)
+	);
+	return Boolean(input && /\bchecked\b/.test(input));
+}
+
+type DatabaseConnection = InstanceType<typeof Database>;
+
+function invoiceRow(db: DatabaseConnection, id: number) {
+	return db.prepare('select * from invoices where id = ?').get(id) as
+		Record<string, unknown> | undefined;
+}
+
+function itemRows(db: DatabaseConnection, invoiceId: number) {
+	return db
+		.prepare('select * from invoice_items where invoice_id = ? order by position')
+		.all(invoiceId) as Array<Record<string, unknown>>;
+}
+
+function settingsRow(db: DatabaseConnection) {
+	return db.prepare('select * from settings where id = 1').get() as Record<string, unknown>;
+}
+
+async function postSettings(
+	baseUrl: string,
+	cookie: string,
+	defaultTemplate = 'classic',
+	overrides: Record<string, string> = {}
+) {
+	return httpRequest(baseUrl, '/admin/settings', {
+		method: 'POST',
+		cookie,
+		form: formEntries(adminSettingsEntries(defaultTemplate, overrides))
+	});
+}
+
+interface DraftOptions {
+	clientId?: string;
+	template?: string | null;
+	issueDate?: string;
+	taxMode?: 'none' | 'tax';
+	taxRate?: string;
+	price?: string;
+	title?: string;
+	balanceAmount?: string;
+	taxLabel?: string;
+}
+
+async function createDraft(baseUrl: string, cookie: string, options: DraftOptions = {}) {
+	const {
+		clientId = '1',
+		template = 'classic',
+		issueDate = '2026-12-21',
+		taxMode = 'none',
+		taxRate = '',
+		price = '50.00',
+		title = 'Consulting',
+		balanceAmount,
+		taxLabel = 'Draft'
+	} = options;
+	const items: Array<[string, string]> = [
+		['clientId', clientId],
+		['statusLabel', taxLabel],
+		['issueDate', issueDate],
+		['dueDateLabel', 'Due on receipt'],
+		['taxMode', taxMode],
+		['taxRate', taxRate],
+		['terms', 'Draft terms'],
+		['paymentInstructions', 'Draft payment'],
+		['notes', 'Draft notes'],
+		['itemTitle', title],
+		['itemDescription', 'Line item detail'],
+		['itemQuantity', '1'],
+		['itemUnitPrice', price]
+	];
+	if (template !== null) items.splice(1, 0, ['template', template]);
+	if (balanceAmount) {
+		items.push(
+			['balanceEnabled', 'on'],
+			['balanceLabel', 'Balance reminder'],
+			['balanceAmount', balanceAmount]
+		);
+	}
+	return httpRequest(baseUrl, '/admin/invoices/new?/save', {
+		method: 'POST',
+		cookie,
+		form: formEntries(items)
+	});
+}
+
+async function saveDraft(baseUrl: string, cookie: string, id: number, options: DraftOptions = {}) {
+	const { template = 'classic', price = '50.00', title = 'Consulting' } = options;
+	return httpRequest(baseUrl, `/admin/invoices/${id}/edit?/save`, {
+		method: 'POST',
+		cookie,
+		form: formEntries([
+			['clientId', '1'],
+			['template', template ?? 'classic'],
+			['statusLabel', 'Draft'],
+			['issueDate', '2026-12-21'],
+			['dueDateLabel', 'Due on receipt'],
+			['taxMode', 'none'],
+			['taxRate', ''],
+			['terms', 'Draft terms'],
+			['paymentInstructions', 'Draft payment'],
+			['notes', 'Draft notes'],
+			['itemTitle', title],
+			['itemDescription', 'Line item detail'],
+			['itemQuantity', '1'],
+			['itemUnitPrice', price]
+		])
+	});
+}
+
+async function issueDraft(baseUrl: string, cookie: string, id: number) {
+	return httpRequest(baseUrl, `/admin/invoices/${id}/edit?/issue`, {
+		method: 'POST',
+		cookie,
+		form: formEntries([])
+	});
+}
+
+test('client management: validation, search, archive, and restore', async () => {
+	await withTestApp(async ({ baseUrl, databasePath }) => {
+		const { cookie } = await login(baseUrl);
+
+		let response = await httpRequest(baseUrl, '/admin/clients', { cookie });
+		assert.equal(response.status, 200);
+		assert.match(response.text, /Aimee Núñez/);
+		assert.match(response.text, /Interactive Shore, PSC/);
+		assert.ok(hasCurrentNav(response.text, `${baseUrl}/admin/clients`, '/admin/clients'));
+
+		response = await httpRequest(baseUrl, '/admin/clients?q=shore', { cookie });
+		assert.equal(response.status, 200);
+		assert.match(response.text, /Aimee Núñez/);
+
+		response = await httpRequest(baseUrl, '/admin/clients?q=zzz', { cookie });
+		assert.equal(response.status, 200);
+		assert.match(response.text, /No clients match/);
+
+		response = await httpRequest(baseUrl, '/admin/clients/new?/save', {
+			method: 'POST',
+			cookie,
+			form: formEntries([
+				['name', '   '],
+				['company', 'Northwind Labs'],
+				['email', 'not-an-email'],
+				['address', 'x'.repeat(301)]
+			])
+		});
+		assert.equal(response.status, 400);
+		assert.match(response.text, /Enter a client name\./);
+		assert.match(response.text, /Enter a valid email address\./);
+		assert.match(response.text, /Address must be 300 characters or fewer\./);
+		assert.match(response.text, /value="Northwind Labs"/);
+
+		response = await httpRequest(baseUrl, '/admin/clients/new?/save', {
+			method: 'POST',
+			cookie,
+			form: formEntries([
+				['name', '  Bob   Stone  '],
+				['company', '  Northwind   Studio  '],
+				['email', '  bob@northwind.test  '],
+				['address', '45 Harbor Ave\r\nMayagüez, PR 00680']
+			])
+		});
+		assert.equal(response.status, 303);
+		assert.equal(response.location, '/admin/clients?notice=created');
+
+		response = await httpRequest(baseUrl, '/admin/clients?notice=created', { cookie });
+		assert.equal(response.status, 200);
+		assert.match(response.text, /Client created\./);
+		assert.match(response.text, /Bob Stone/);
+		assert.match(response.text, /2 clients/);
+
+		response = await httpRequest(baseUrl, '/admin/clients/2/edit', { cookie });
+		assert.equal(response.status, 200);
+		assert.match(response.text, /value="Bob Stone"/);
+
+		response = await httpRequest(baseUrl, '/admin/clients/2/edit?/save', {
+			method: 'POST',
+			cookie,
+			form: formEntries([
+				['name', ''],
+				['company', 'Northwind Studio'],
+				['email', 'not-an-email'],
+				['address', '']
+			])
+		});
+		assert.equal(response.status, 400);
+		assert.match(response.text, /Enter a client name\./);
+
+		response = await httpRequest(baseUrl, '/admin/clients/2/edit?/save', {
+			method: 'POST',
+			cookie,
+			form: formEntries([
+				['name', 'Bob Stone'],
+				['company', 'Northwind Studio'],
+				['email', 'bob@northwind.test'],
+				['address', '45 Harbor Ave\nMayagüez, PR 00680']
+			])
+		});
+		assert.equal(response.status, 303);
+		assert.equal(response.location, '/admin/clients?notice=updated');
+
+		response = await httpRequest(baseUrl, '/admin/clients/2/edit?/archive', {
+			method: 'POST',
+			cookie,
+			form: formEntries([])
+		});
+		assert.equal(response.status, 303);
+		assert.equal(response.location, '/admin/clients?status=archived&notice=archived');
+
+		response = await httpRequest(baseUrl, '/admin/clients?status=archived', { cookie });
+		assert.equal(response.status, 200);
+		assert.match(response.text, /Bob Stone/);
+		assert.match(response.text, /Archived/);
+
+		response = await httpRequest(baseUrl, '/admin/clients', { cookie });
+		assert.equal(response.status, 200);
+		assert.doesNotMatch(response.text, /Bob Stone/);
+		assert.match(response.text, /1 client/);
+
+		response = await httpRequest(baseUrl, '/admin/clients/2/edit?/restore', {
+			method: 'POST',
+			cookie,
+			form: formEntries([])
+		});
+		assert.equal(response.status, 303);
+		assert.equal(response.location, '/admin/clients?notice=restored');
+
+		response = await httpRequest(baseUrl, '/admin/clients', { cookie });
+		assert.equal(response.status, 200);
+		assert.match(response.text, /2 clients/);
+		assert.match(response.text, /Bob Stone/);
+
+		response = await httpRequest(baseUrl, '/admin/clients/999/edit', { cookie });
+		assert.equal(response.status, 404);
+		response = await httpRequest(baseUrl, '/admin/clients/abc/edit', { cookie });
+		assert.equal(response.status, 404);
+
+		const db = new Database(databasePath, { readonly: true });
+		try {
+			const bob = db
+				.prepare('select name, company, address, archived_at from clients where id = 2')
+				.get() as {
+				name: string;
+				company: string;
+				address: string;
+				archived_at: number | null;
+			};
+			assert.equal(bob.name, 'Bob Stone');
+			assert.equal(bob.company, 'Northwind Studio');
+			assert.equal(bob.address, '45 Harbor Ave\nMayagüez, PR 00680');
+			assert.equal(bob.archived_at, null);
+		} finally {
+			db.close();
+		}
+	});
+});
+
+test('draft editor: validation, calculations, template picker, saving, and deletion', async () => {
+	await withTestApp(async ({ baseUrl, databasePath }) => {
+		const { cookie } = await login(baseUrl);
+		const db = new Database(databasePath, { readonly: true });
+
+		try {
+			let response = await httpRequest(baseUrl, '/admin/settings', { cookie });
+			assert.equal(response.status, 200);
+			assert.match(response.text, /Default invoice template/);
+			assert.equal(isChecked(response.text, 'defaultTemplate', 'classic'), true);
+			for (const preview of ['classic', 'minimal', 'editorial', 'studio', 'ledger']) {
+				assert.match(response.text, new RegExp(`preview-${preview}`));
+			}
+
+			response = await postSettings(baseUrl, cookie, 'minimal');
+			assert.equal(response.status, 200);
+			assert.match(response.text, /Settings saved\./);
+			assert.equal(settingsRow(db).default_template, 'minimal');
+			assert.equal(isChecked(response.text, 'defaultTemplate', 'minimal'), true);
+
+			response = await postSettings(baseUrl, cookie, 'neon');
+			assert.equal(response.status, 400);
+			assert.match(response.text, /Choose a valid invoice template\./);
+			assert.equal(settingsRow(db).default_template, 'minimal');
+
+			response = await httpRequest(baseUrl, '/admin/invoices/new', { cookie });
+			assert.equal(response.status, 200);
+			assert.equal(isChecked(response.text, 'template', 'minimal'), true);
+			assert.match(response.text, /You can switch templates until this invoice is issued\./);
+
+			response = await createDraft(baseUrl, cookie, { template: null });
+			assert.equal(response.status, 400);
+			assert.match(response.text, /Choose a valid invoice template\./);
+			assert.equal(invoiceRow(db, 2), undefined);
+
+			response = await createDraft(baseUrl, cookie, {
+				template: 'editorial',
+				title: 'Design sprint',
+				price: '1000.00',
+				taxMode: 'tax',
+				taxRate: '11.5'
+			});
+			assert.equal(response.status, 303);
+			assert.equal(response.location, '/admin/invoices/2/edit?notice=created');
+
+			let draft = invoiceRow(db, 2)!;
+			assert.equal(draft.template, 'editorial');
+			assert.equal(draft.status, 'draft');
+			assert.equal(draft.number, null);
+			assert.equal(draft.tax_rate_bps, 1150);
+			assert.equal(draft.subtotal_cents, 100000);
+			assert.equal(draft.tax_cents, 11500);
+			assert.equal(draft.total_cents, 111500);
+
+			response = await httpRequest(baseUrl, '/admin/invoices/2/edit', { cookie });
+			assert.equal(response.status, 200);
+			assert.equal(isChecked(response.text, 'template', 'editorial'), true);
+			assert.match(response.text, /value="Design sprint"/);
+			assert.match(response.text, /USD 1,000\.00/);
+			assert.match(response.text, /action="\?\/issue"/);
+			assert.match(response.text, /JQ-2026-###/);
+
+			response = await saveDraft(baseUrl, cookie, 2, { template: 'studio' });
+			assert.equal(response.status, 200);
+			assert.match(response.text, /Draft saved\./);
+			draft = invoiceRow(db, 2)!;
+			assert.equal(draft.template, 'studio');
+			assert.equal(draft.status, 'draft');
+			assert.equal(draft.number, null);
+
+			response = await saveDraft(baseUrl, cookie, 2, { template: 'bogus' });
+			assert.equal(response.status, 400);
+			assert.match(response.text, /Choose a valid invoice template\./);
+			assert.equal(invoiceRow(db, 2)!.template, 'studio');
+
+			response = await saveDraft(baseUrl, cookie, 2, { template: 'studio', price: '10.01' });
+			assert.equal(response.status, 200);
+			assert.equal(invoiceRow(db, 2)!.subtotal_cents, 1001);
+
+			response = await createDraft(baseUrl, cookie, { template: 'classic' });
+			assert.equal(response.status, 303);
+			assert.equal(response.location, '/admin/invoices/3/edit?notice=created');
+
+			response = await httpRequest(baseUrl, '/admin/invoices/3/edit?/save', {
+				method: 'POST',
+				cookie,
+				form: formEntries([
+					['clientId', '1'],
+					['template', 'classic'],
+					['issueDate', '2026-12-21'],
+					['dueDateLabel', 'Due on receipt'],
+					['taxMode', 'tax'],
+					['taxRate', '100.01'],
+					['itemTitle', 'Item'],
+					['itemDescription', ''],
+					['itemQuantity', '1'],
+					['itemUnitPrice', '10.00']
+				])
+			});
+			assert.equal(response.status, 400);
+			assert.match(response.text, /Enter a tax rate from 0\.01 to 100/);
+
+			response = await httpRequest(baseUrl, '/admin/invoices/3/edit?/save', {
+				method: 'POST',
+				cookie,
+				form: formEntries([
+					['clientId', '1'],
+					['template', 'classic'],
+					['issueDate', '2026-12-21'],
+					['dueDateLabel', 'Due on receipt'],
+					['taxMode', 'none'],
+					['balanceEnabled', 'on'],
+					['balanceLabel', 'Too much'],
+					['balanceAmount', '100.01'],
+					['itemTitle', 'Item'],
+					['itemDescription', ''],
+					['itemQuantity', '1'],
+					['itemUnitPrice', '100.00']
+				])
+			});
+			assert.equal(response.status, 400);
+			assert.match(response.text, /Balance cannot exceed the invoice total \(USD 100\.00\)\./);
+
+			response = await httpRequest(baseUrl, '/admin/invoices/3/edit?/save', {
+				method: 'POST',
+				cookie,
+				form: formEntries([
+					['clientId', '1'],
+					['template', 'classic'],
+					['issueDate', '2026-12-21'],
+					['dueDateLabel', 'Due on receipt'],
+					['taxMode', 'none']
+				])
+			});
+			assert.equal(response.status, 400);
+			assert.match(response.text, /Add at least one line item\./);
+
+			response = await httpRequest(baseUrl, '/admin/invoices/3/edit?/save', {
+				method: 'POST',
+				cookie,
+				form: formEntries([
+					['clientId', '1'],
+					['template', 'classic'],
+					['issueDate', '2026-12-21'],
+					['dueDateLabel', 'Due on receipt'],
+					['taxMode', 'none'],
+					['itemTitle', 'Too large'],
+					['itemDescription', ''],
+					['itemQuantity', '1000000'],
+					['itemUnitPrice', '999999.99']
+				])
+			});
+			assert.equal(response.status, 400);
+			assert.match(response.text, /Quantity × unit price is too large\./);
+
+			response = await httpRequest(baseUrl, '/admin/invoices/3/edit?/delete', {
+				method: 'POST',
+				cookie,
+				form: formEntries([])
+			});
+			assert.equal(response.status, 303);
+			assert.equal(response.location, '/admin/invoices?notice=deleted');
+			assert.equal(invoiceRow(db, 3), undefined);
+			assert.equal(itemRows(db, 3).length, 0);
+
+			response = await httpRequest(baseUrl, '/admin/invoices/3/edit', { cookie });
+			assert.equal(response.status, 404);
+			response = await httpRequest(baseUrl, '/admin/invoices/abc/edit', { cookie });
+			assert.equal(response.status, 404);
+		} finally {
+			db.close();
+		}
+	});
+});
+
+test('issuing: profile gate, snapshot freezing, preview, and lock enforcement', async () => {
+	await withTestApp(async ({ baseUrl, databasePath }) => {
+		const { cookie } = await login(baseUrl);
+		const db = new Database(databasePath, { readonly: true });
+
+		try {
+			const richEntries = formEntries([
+				['clientId', '1'],
+				['template', 'studio'],
+				['statusLabel', 'Deposit · 50%'],
+				['issueDate', '2026-12-21'],
+				['dueDateLabel', 'Due in 30 days'],
+				['taxMode', 'tax'],
+				['taxRate', '11.5'],
+				['terms', '50% deposit on signing.\nSecond line.'],
+				['paymentInstructions', 'ACH or bank transfer.'],
+				['notes', 'Thank you for your business.'],
+				['balanceEnabled', 'on'],
+				['balanceLabel', 'Balance on delivery'],
+				['balanceAmount', '1,000.00'],
+				['itemTitle', 'Design sprint'],
+				['itemDescription', 'Discovery and wireframes\nTwo workshops'],
+				['itemQuantity', '1.5'],
+				['itemUnitPrice', '1,000.00'],
+				['itemTitle', 'Hosting'],
+				['itemDescription', ''],
+				['itemQuantity', '12'],
+				['itemUnitPrice', '25.50']
+			]);
+			let response = await httpRequest(baseUrl, '/admin/invoices/new?/save', {
+				method: 'POST',
+				cookie,
+				form: richEntries
+			});
+			assert.equal(response.status, 303);
+			assert.equal(response.location, '/admin/invoices/2/edit?notice=created');
+
+			response = await httpRequest(baseUrl, '/admin/invoices/2/edit', { cookie });
+			assert.equal(response.status, 200);
+			assert.match(response.text, /placeholder issuer details/);
+			assert.match(response.text, /Complete business profile in Settings/);
+			assert.doesNotMatch(response.text, /action="\?\/issue"/);
+
+			response = await issueDraft(baseUrl, cookie, 2);
+			assert.equal(response.status, 303);
+			assert.equal(response.location, '/admin/invoices/2/edit?notice=profile-required');
+			assert.equal(invoiceRow(db, 2)!.status, 'draft');
+			assert.equal(invoiceRow(db, 2)!.number, null);
+			assert.equal(invoiceRow(db, 2)!.issuer_snapshot, null);
+
+			response = await postSettings(baseUrl, cookie);
+			assert.equal(response.status, 200);
+			assert.match(response.text, /Settings saved\./);
+
+			response = await httpRequest(baseUrl, '/admin/invoices/2/edit', { cookie });
+			assert.equal(response.status, 200);
+			assert.match(response.text, /action="\?\/issue"/);
+			assert.match(response.text, /JQ-2026-###/);
+
+			response = await issueDraft(baseUrl, cookie, 2);
+			assert.equal(response.status, 303);
+			assert.equal(response.location, '/admin/invoices/2?notice=issued');
+
+			const issued = invoiceRow(db, 2)!;
+			assert.equal(issued.status, 'issued');
+			assert.equal(issued.number, 'JQ-2026-001');
+			assert.equal(issued.template, 'studio');
+			assert.equal(issued.subtotal_cents, 180600);
+			assert.equal(issued.tax_cents, 20769);
+			assert.equal(issued.total_cents, 201369);
+			assert.ok(Number.isSafeInteger(issued.issued_at));
+			assert.deepEqual(JSON.parse(String(issued.issuer_snapshot)), {
+				name: 'Juaniquillo Studio',
+				address: '123 Calle Sol\nSan Juan, PR 00901',
+				contact: 'hello@juaniquillo.test · (787) 555-0100',
+				taxId: 'EIN / Tax ID: 12-3456789',
+				footerName: 'Juaniquillo Studio'
+			});
+			assert.deepEqual(JSON.parse(String(issued.client_snapshot)), {
+				name: 'Aimee Núñez',
+				company: 'Interactive Shore, PSC',
+				address: '[Client address]',
+				email: '[client email]'
+			});
+			assert.equal(itemRows(db, 2).length, 2);
+			assert.equal(invoiceRow(db, 1)!.number, 'HDLC-2026-001');
+
+			response = await httpRequest(baseUrl, '/admin/invoices/2?notice=issued', { cookie });
+			assert.equal(response.status, 200);
+			assert.match(response.text, /Invoice issued and locked\./);
+			assert.match(response.text, /data-template="studio"/);
+			assert.match(response.text, /JQ-2026-001/);
+			assert.match(response.text, /Tax \(IVU\) · 11\.5%/);
+			assert.match(response.text, /USD 2,013\.69/);
+			assert.match(response.text, /Download PDF/);
+
+			response = await httpRequest(baseUrl, '/admin/invoices', { cookie });
+			assert.equal(response.status, 200);
+			assert.match(response.text, /JQ-2026-001/);
+			assert.match(response.text, /2 invoices/);
+			assert.match(response.text, /\/admin\/invoices\/2/);
+			assert.doesNotMatch(response.text, /\/admin\/invoices\/2\/edit/);
+
+			response = await httpRequest(baseUrl, '/admin', { cookie });
+			assert.equal(response.status, 200);
+			assert.match(response.text, /Issued invoices[\s\S]*?stat-value[^>]*>2</);
+
+			response = await issueDraft(baseUrl, cookie, 2);
+			assert.equal(response.status, 303);
+			assert.equal(response.location, '/admin/invoices/2?notice=locked');
+			assert.equal(invoiceRow(db, 2)!.number, 'JQ-2026-001');
+
+			response = await saveDraft(baseUrl, cookie, 2, { template: 'classic' });
+			assert.equal(response.status, 303);
+			assert.equal(response.location, '/admin/invoices/2?notice=locked');
+			assert.equal(invoiceRow(db, 2)!.number, 'JQ-2026-001');
+
+			response = await httpRequest(baseUrl, '/admin/invoices/2/edit?/delete', {
+				method: 'POST',
+				cookie,
+				form: formEntries([])
+			});
+			assert.equal(response.status, 303);
+			assert.equal(response.location, '/admin/invoices/2?notice=locked');
+			assert.equal(invoiceRow(db, 2)!.number, 'JQ-2026-001');
+
+			response = await postSettings(baseUrl, cookie, 'classic', {
+				issuerName: 'Renamed Studio',
+				issuerAddress: '9 New Address',
+				issuerContact: 'new@studio.test',
+				issuerTaxId: 'EIN 99-9999999',
+				issuerFooterName: 'Renamed Studio'
+			});
+			assert.equal(response.status, 200);
+			response = await httpRequest(baseUrl, '/admin/clients/1/edit?/save', {
+				method: 'POST',
+				cookie,
+				form: formEntries([
+					['name', 'Renamed Client'],
+					['company', 'Different Company'],
+					['email', 'renamed@example.test'],
+					['address', '99 New Address']
+				])
+			});
+			assert.equal(response.status, 303);
+
+			response = await httpRequest(baseUrl, '/admin/invoices/2', { cookie });
+			assert.equal(response.status, 200);
+			assert.match(response.text, /Juaniquillo Studio/);
+			assert.match(response.text, /Aimee Núñez/);
+			assert.match(response.text, /data-template="studio"/);
+			assert.doesNotMatch(response.text, /Renamed Studio/);
+			assert.doesNotMatch(response.text, /Renamed Client/);
+
+			response = await httpRequest(baseUrl, '/admin/invoices/2/edit', { cookie });
+			assert.equal(response.status, 303);
+			assert.equal(response.location, '/admin/invoices/2?notice=locked');
+		} finally {
+			db.close();
+		}
+	});
+});
+
+test('issuing: numbering, templates, archived clients, no-items, and concurrency', async () => {
+	await withTestApp(async ({ baseUrl, databasePath }) => {
+		const { cookie } = await login(baseUrl);
+		const db = new Database(databasePath);
+
+		try {
+			let response = await postSettings(baseUrl, cookie);
+			assert.equal(response.status, 200);
+
+			response = await createDraft(baseUrl, cookie, { template: 'minimal' });
+			assert.equal(response.location, '/admin/invoices/2/edit?notice=created');
+			response = await issueDraft(baseUrl, cookie, 2);
+			assert.equal(response.status, 303);
+			assert.equal(response.location, '/admin/invoices/2?notice=issued');
+			assert.equal(invoiceRow(db, 2)!.number, 'JQ-2026-001');
+			assert.equal(invoiceRow(db, 2)!.template, 'minimal');
+
+			response = await createDraft(baseUrl, cookie, { template: 'editorial' });
+			assert.equal(response.location, '/admin/invoices/3/edit?notice=created');
+			response = await issueDraft(baseUrl, cookie, 3);
+			assert.equal(invoiceRow(db, 3)!.number, 'JQ-2026-002');
+
+			response = await createDraft(baseUrl, cookie, {
+				template: 'ledger',
+				issueDate: '2025-06-15'
+			});
+			assert.equal(response.location, '/admin/invoices/4/edit?notice=created');
+			response = await issueDraft(baseUrl, cookie, 4);
+			assert.equal(invoiceRow(db, 4)!.number, 'JQ-2025-001');
+
+			response = await postSettings(baseUrl, cookie, 'classic', { invoicePrefix: 'ABC' });
+			assert.equal(response.status, 200);
+			response = await createDraft(baseUrl, cookie, { template: 'classic' });
+			assert.equal(response.location, '/admin/invoices/5/edit?notice=created');
+			response = await issueDraft(baseUrl, cookie, 5);
+			assert.equal(invoiceRow(db, 5)!.number, 'ABC-2026-001');
+
+			response = await postSettings(baseUrl, cookie, 'classic', { invoicePrefix: 'JQ' });
+			response = await createDraft(baseUrl, cookie, { template: 'classic' });
+			assert.equal(response.location, '/admin/invoices/6/edit?notice=created');
+			response = await issueDraft(baseUrl, cookie, 6);
+			assert.equal(invoiceRow(db, 6)!.number, 'JQ-2026-003');
+
+			response = await createDraft(baseUrl, cookie, { template: 'classic' });
+			assert.equal(response.location, '/admin/invoices/7/edit?notice=created');
+			response = await httpRequest(baseUrl, '/admin/clients/1/edit?/archive', {
+				method: 'POST',
+				cookie,
+				form: formEntries([])
+			});
+			assert.equal(response.status, 303);
+			response = await issueDraft(baseUrl, cookie, 7);
+			assert.equal(response.status, 303);
+			assert.equal(response.location, '/admin/invoices/7?notice=issued');
+			assert.equal(invoiceRow(db, 7)!.number, 'JQ-2026-004');
+			assert.equal(
+				(JSON.parse(String(invoiceRow(db, 7)!.client_snapshot)) as { name: string }).name,
+				'Aimee Núñez'
+			);
+
+			response = await httpRequest(baseUrl, '/admin/clients/new?/save', {
+				method: 'POST',
+				cookie,
+				form: formEntries([
+					['name', 'Bob Stone'],
+					['company', 'Northwind Studio'],
+					['email', 'bob@northwind.test'],
+					['address', '45 Harbor Ave']
+				])
+			});
+			assert.equal(response.status, 303);
+			const bob = db.prepare("select id from clients where name = 'Bob Stone'").get() as {
+				id: number;
+			};
+
+			response = await createDraft(baseUrl, cookie, {
+				clientId: String(bob.id),
+				title: 'No-item draft'
+			});
+			assert.equal(response.location, '/admin/invoices/8/edit?notice=created');
+			db.prepare('delete from invoice_items where invoice_id = 8').run();
+			response = await issueDraft(baseUrl, cookie, 8);
+			assert.equal(response.status, 303);
+			assert.equal(response.location, '/admin/invoices/8/edit?notice=no-items');
+			assert.equal(invoiceRow(db, 8)!.status, 'draft');
+			assert.equal(invoiceRow(db, 8)!.number, null);
+
+			response = await createDraft(baseUrl, cookie, {
+				clientId: String(bob.id),
+				title: 'Concurrent draft'
+			});
+			assert.equal(response.location, '/admin/invoices/9/edit?notice=created');
+			const [first, second] = await Promise.all([
+				issueDraft(baseUrl, cookie, 9),
+				issueDraft(baseUrl, cookie, 9)
+			]);
+			assert.equal(first.status, 303);
+			assert.equal(second.status, 303);
+			assert.deepEqual([first.location, second.location].sort(), [
+				'/admin/invoices/9?notice=issued',
+				'/admin/invoices/9?notice=locked'
+			]);
+			assert.equal(invoiceRow(db, 9)!.status, 'issued');
+			assert.equal(invoiceRow(db, 9)!.number, 'JQ-2026-005');
+
+			response = await issueDraft(baseUrl, cookie, 999);
+			assert.equal(response.status, 404);
+
+			const numbers = [1, 2, 3, 4, 5, 6, 7, 9].map((id) => invoiceRow(db, id)!.number as string);
+			assert.deepEqual(numbers, [
+				'HDLC-2026-001',
+				'JQ-2026-001',
+				'JQ-2026-002',
+				'JQ-2025-001',
+				'ABC-2026-001',
+				'JQ-2026-003',
+				'JQ-2026-004',
+				'JQ-2026-005'
+			]);
+			assert.equal(invoiceRow(db, 8)!.number, null);
+
+			response = await httpRequest(baseUrl, '/admin', { cookie });
+			assert.equal(response.status, 200);
+			assert.match(response.text, /Issued invoices[\s\S]*?stat-value[^>]*>8</);
+			assert.match(response.text, /Draft invoices[\s\S]*?stat-value[^>]*>1</);
+			assert.match(response.text, /Active clients[\s\S]*?stat-value[^>]*>1</);
+
+			for (const [id, template] of [
+				[1, 'classic'],
+				[2, 'minimal'],
+				[3, 'editorial'],
+				[4, 'ledger'],
+				[5, 'classic'],
+				[6, 'classic'],
+				[7, 'classic'],
+				[9, 'classic']
+			] as const) {
+				response = await httpRequest(baseUrl, `/admin/invoices/${id}`, { cookie });
+				assert.equal(response.status, 200);
+				assert.match(response.text, new RegExp(`data-template="${template}"`));
+				assert.match(response.text, /Download PDF/);
+			}
+
+			assert.equal(settingsRow(db).issuer_name, 'Juaniquillo Studio');
+			assert.equal(settingsRow(db).invoice_prefix, 'JQ');
+		} finally {
+			db.close();
+		}
+	});
+});
