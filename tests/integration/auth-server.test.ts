@@ -75,6 +75,13 @@ test('local production server: login, logout, and invalid-session cookie cleanup
 		for (const control of ['Zoom in', 'Zoom out', 'Reset zoom', 'Close enlarged preview']) {
 			assert.match(response.text, new RegExp(`aria-label="${control}"`));
 		}
+		assert.match(response.text, /class="zoom-status[^"]*"[^>]*>100%<\/output>/);
+		assert.match(response.text, /aria-live="polite"/);
+		assert.match(response.text, /aria-keyshortcuts="\+ ="/);
+		assert.match(response.text, /aria-keyshortcuts="0"/);
+		assert.match(response.text, /Press 0 to reset\. Drag or use the arrow keys to pan/);
+		assert.match(response.text, /aria-label="Zoom out"[^>]*aria-disabled="true"/);
+		assert.match(response.text, /aria-label="Reset zoom"[^>]*aria-disabled="true"/);
 		assert.match(response.text, /<meta name="color-scheme" content="light dark"/);
 		assert.match(response.text, /class="theme-toggle/);
 		assert.match(response.text, /Switch to dark theme/);
@@ -84,6 +91,11 @@ test('local production server: login, logout, and invalid-session cookie cleanup
 		assert.equal(imageResponse.status, 200);
 		assert.match(imageResponse.headers.get('content-type') ?? '', /image\/webp/);
 		assert.ok((await imageResponse.arrayBuffer()).byteLength > 1000);
+
+		const zoomImageResponse = await fetch(`${baseUrl}/showcase/zoom/classic-en.webp`);
+		assert.equal(zoomImageResponse.status, 200);
+		assert.match(zoomImageResponse.headers.get('content-type') ?? '', /image\/webp/);
+		assert.ok((await zoomImageResponse.arrayBuffer()).byteLength > 1000);
 
 		response = await httpRequest(baseUrl, '/showcase/classic/en');
 		assert.equal(response.status, 404);

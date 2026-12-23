@@ -1,4 +1,5 @@
 const MIN_SCALE = 1;
+const MAX_ZOOM_SCALE = 4;
 const CENTER_ZOOM_STEP = 1.5;
 const WHEEL_ZOOM_SPEED = 0.002;
 const DOUBLE_TAP_DELAY_MS = 340;
@@ -6,13 +7,30 @@ const DOUBLE_TAP_DISTANCE_PX = 32;
 const TAP_DURATION_MS = 300;
 const TAP_MOVE_TOLERANCE_PX = 12;
 const TOUCH_DOUBLE_TAP_GUARD_MS = 500;
+const SCALE_EPSILON = 0.001;
+
+export interface ZoomState {
+	scale: number;
+	percent: number;
+	maxScale: number;
+	canZoomIn: boolean;
+	canZoomOut: boolean;
+	canReset: boolean;
+	isZoomed: boolean;
+}
 
 export interface ZoomController {
 	reset(): void;
 	zoomIn(): void;
 	zoomOut(): void;
 	toggleFullSize(): void;
+	panBy(deltaX: number, deltaY: number): void;
+	refresh(): void;
 	destroy(): void;
+}
+
+export interface ZoomOptions {
+	onChange?: (state: ZoomState) => void;
 }
 
 interface ViewportGeometry {
@@ -35,7 +53,11 @@ interface ActivePointer {
  * Pointer-anchored pan/zoom for a single image inside a viewport element.
  * Adapted from the Resume Manager landing zoom controller.
  */
-export function initZoomable(image: HTMLImageElement, viewport: HTMLElement): ZoomController {
+export function initZoomable(
+	image: HTMLImageElement,
+	viewport: HTMLElement,
+	options: ZoomOptions = {}
+): ZoomController {
 	let scale = MIN_SCALE;
 	let translateX = 0;
 	let translateY = 0;
@@ -72,10 +94,32 @@ export function initZoomable(image: HTMLImageElement, viewport: HTMLElement): Zo
 			return MIN_SCALE;
 		}
 
-		return Math.max(MIN_SCALE, image.naturalWidth / image.clientWidth);
+		const deviceScale = Math.max(1, window.devicePixelRatio || 1);
+		return Math.max(
+			MIN_SCALE,
+			Math.min(MAX_ZOOM_SCALE, image.naturalWidth / (image.clientWidth * deviceScale))
+		);
+	};
+
+	const notify = (): void => {
+		if (destroyed) return;
+
+		const limit = maxScale();
+		const isZoomed = scale > MIN_SCALE + SCALE_EPSILON;
+		options.onChange?.({
+			scale,
+			percent: Math.round(scale * 100),
+			maxScale: limit,
+			canZoomIn: scale < limit - SCALE_EPSILON,
+			canZoomOut: isZoomed,
+			canReset: isZoomed,
+			isZoomed
+		});
 	};
 
 	const apply = (): void => {
+		if (destroyed) return;
+
 		const view = geometry();
 		const overflowX = Math.max(0, (image.clientWidth * scale - view.width) / 2);
 		const overflowY = Math.max(0, (image.clientHeight * scale - view.height) / 2);
@@ -90,6 +134,7 @@ export function initZoomable(image: HTMLImageElement, viewport: HTMLElement): Zo
 
 		image.style.transform = `translate(${translateX}px, ${translateY}px) scale(${scale})`;
 		image.style.cursor = scale > MIN_SCALE ? 'grab' : '';
+		notify();
 	};
 
 	const zoomAt = (clientX: number, clientY: number, factor: number): void => {
@@ -303,15 +348,26 @@ export function initZoomable(image: HTMLImageElement, viewport: HTMLElement): Zo
 		{ signal }
 	);
 
+	const resizeObserver =
+		typeof ResizeObserver === 'undefined'
+			? null
+			: new ResizeObserver(() => {
+					apply();
+				});
+	resizeObserver?.observe(viewport);
+
 	const destroy = (): void => {
 		if (destroyed) return;
 		destroyed = true;
 		reset();
 		abortController.abort();
+		resizeObserver?.disconnect();
 		image.style.transform = '';
 		image.style.transformOrigin = '';
 		image.style.cursor = '';
 	};
+
+	apply();
 
 	return {
 		reset,
@@ -323,6 +379,17 @@ export function initZoomable(image: HTMLImageElement, viewport: HTMLElement): Zo
 			} else {
 				zoomCentered(maxScale());
 			}
+		},
+		panBy: (deltaX: number, deltaY: number) => {
+			if (scale <= MIN_SCALE + SCALE_EPSILON) return;
+			translateX += deltaX;
+			translateY += deltaY;
+			apply();
+		},
+		refresh: () => {
+			const limit = maxScale();
+			scale = Math.max(MIN_SCALE, Math.min(scale, limit));
+			apply();
 		},
 		destroy
 	};

@@ -8,10 +8,12 @@
 		type InvoiceLanguage,
 		type InvoiceTemplateId
 	} from '../invoices';
-	import { initZoomable, type ZoomController } from '../zoomable';
+	import { initZoomable, type ZoomController, type ZoomState } from '../zoomable';
 
 	const PREVIEW_WIDTH = 860;
 	const PREVIEW_HEIGHT = 1113;
+	const PAN_STEP_PX = 64;
+	const ZOOM_ANNOUNCE_DELAY_MS = 180;
 
 	const previews = INVOICE_TEMPLATES.flatMap((template) => {
 		const templateMeta = getInvoiceTemplateMeta(template.id);
@@ -24,6 +26,7 @@
 				templateName: templateMeta.name,
 				languageName: languageMeta.name,
 				src: `/showcase/${template.id}-${language.id}.webp`,
+				zoomSrc: `/showcase/zoom/${template.id}-${language.id}.webp`,
 				alt: `Sample invoice in the ${templateMeta.name} template with ${languageMeta.name} labels and dates.`
 			};
 		});
@@ -35,17 +38,60 @@
 	let zoomImage = $state<HTMLImageElement>();
 	let zoomViewport = $state<HTMLDivElement>();
 	let zoomController: ZoomController | undefined;
+	let announceTimer: ReturnType<typeof setTimeout> | undefined;
+	let hdLoadedKey = $state<string | null>(null);
+	let hdRequestKey: string | null = null;
+	let hdLoader: HTMLImageElement | undefined;
+
+	let zoomState = $state<ZoomState>({
+		scale: 1,
+		percent: 100,
+		maxScale: 1,
+		canZoomIn: false,
+		canZoomOut: false,
+		canReset: false,
+		isZoomed: false
+	});
+	let announcedZoom = $state('100% zoom');
 
 	const selectedPreview = $derived(
 		previews.find((preview) => preview.template === template && preview.language === language) ??
 			previews[0]
 	);
 
+	const zoomSrc = $derived(
+		hdLoadedKey === selectedPreview.key ? selectedPreview.zoomSrc : selectedPreview.src
+	);
+
+	function handleZoomChange(next: ZoomState) {
+		zoomState = next;
+		if (announceTimer !== undefined) {
+			clearTimeout(announceTimer);
+			announceTimer = undefined;
+		}
+		const message = `${next.percent}% zoom`;
+		if (message === announcedZoom) return;
+		announceTimer = setTimeout(() => {
+			announceTimer = undefined;
+			announcedZoom = message;
+		}, ZOOM_ANNOUNCE_DELAY_MS);
+	}
+
 	onMount(() => {
 		if (zoomImage && zoomViewport) {
-			zoomController = initZoomable(zoomImage, zoomViewport);
+			zoomController = initZoomable(zoomImage, zoomViewport, { onChange: handleZoomChange });
 		}
 		return () => {
+			if (announceTimer !== undefined) {
+				clearTimeout(announceTimer);
+				announceTimer = undefined;
+			}
+			if (hdLoader) {
+				hdLoader.onload = null;
+				hdLoader.onerror = null;
+				hdLoader = undefined;
+			}
+			hdRequestKey = null;
 			zoomController?.destroy();
 			zoomController = undefined;
 		};
@@ -61,9 +107,32 @@
 		language = next;
 	}
 
+	function preloadZoomSource(preview: (typeof previews)[number]) {
+		if (hdLoadedKey === preview.key || hdRequestKey === preview.key) return;
+
+		const key = preview.key;
+		const loader = new Image();
+		hdRequestKey = key;
+		hdLoader = loader;
+
+		const finish = () => {
+			if (hdLoader === loader) hdLoader = undefined;
+			if (hdRequestKey === key) hdRequestKey = null;
+		};
+
+		loader.onload = () => {
+			finish();
+			if (selectedPreview.key === key) hdLoadedKey = key;
+		};
+		loader.onerror = finish;
+		loader.fetchPriority = 'high';
+		loader.src = preview.zoomSrc;
+	}
+
 	async function openLightbox() {
 		if (!dialog || dialog.open) return;
 		dialog.showModal();
+		preloadZoomSource(selectedPreview);
 		await tick();
 		zoomController?.reset();
 	}
@@ -79,19 +148,75 @@
 	}
 
 	function handleZoomImageLoad() {
-		zoomController?.reset();
+		if (dialog?.open) {
+			zoomController?.refresh();
+		} else {
+			zoomController?.reset();
+		}
 	}
 
 	function zoomIn() {
+		if (!zoomState.canZoomIn) return;
 		zoomController?.zoomIn();
 	}
 
 	function zoomOut() {
+		if (!zoomState.canZoomOut) return;
 		zoomController?.zoomOut();
 	}
 
 	function resetZoom() {
+		if (!zoomState.canReset) return;
 		zoomController?.reset();
+	}
+
+	function handleDialogKeydown(event: KeyboardEvent) {
+		if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+
+		const target = event.target;
+		if (
+			target instanceof HTMLElement &&
+			(target.isContentEditable || /^(?:INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
+		) {
+			return;
+		}
+
+		switch (event.key) {
+			case '+':
+			case '=':
+				event.preventDefault();
+				zoomIn();
+				break;
+			case '-':
+			case '_':
+				event.preventDefault();
+				zoomOut();
+				break;
+			case '0':
+				event.preventDefault();
+				resetZoom();
+				break;
+			case 'ArrowLeft':
+				if (!zoomState.isZoomed) return;
+				event.preventDefault();
+				zoomController?.panBy(PAN_STEP_PX, 0);
+				break;
+			case 'ArrowRight':
+				if (!zoomState.isZoomed) return;
+				event.preventDefault();
+				zoomController?.panBy(-PAN_STEP_PX, 0);
+				break;
+			case 'ArrowUp':
+				if (!zoomState.isZoomed) return;
+				event.preventDefault();
+				zoomController?.panBy(0, PAN_STEP_PX);
+				break;
+			case 'ArrowDown':
+				if (!zoomState.isZoomed) return;
+				event.preventDefault();
+				zoomController?.panBy(0, -PAN_STEP_PX);
+				break;
+		}
 	}
 </script>
 
@@ -197,6 +322,7 @@
 	aria-labelledby="lightbox-title"
 	aria-describedby="lightbox-hint"
 	onclose={handleDialogClose}
+	onkeydown={handleDialogKeydown}
 >
 	<div class="lightbox-shell">
 		<header class="lightbox-toolbar">
@@ -213,16 +339,21 @@
 					class="lightbox-button"
 					onclick={zoomOut}
 					aria-label="Zoom out"
-					title="Zoom out"
+					title="Zoom out (−)"
+					aria-keyshortcuts="-"
+					aria-disabled={!zoomState.canZoomOut}
 				>
 					&minus;
 				</button>
+				<output class="zoom-status" aria-label="Zoom level">{zoomState.percent}%</output>
 				<button
 					type="button"
 					class="lightbox-button"
 					onclick={zoomIn}
 					aria-label="Zoom in"
-					title="Zoom in"
+					title="Zoom in (+)"
+					aria-keyshortcuts="+ ="
+					aria-disabled={!zoomState.canZoomIn}
 				>
 					+
 				</button>
@@ -231,7 +362,9 @@
 					class="lightbox-button"
 					onclick={resetZoom}
 					aria-label="Reset zoom"
-					title="Reset zoom"
+					title="Reset zoom (0)"
+					aria-keyshortcuts="0"
+					aria-disabled={!zoomState.canReset}
 				>
 					Reset
 				</button>
@@ -262,15 +395,18 @@
 		</header>
 
 		<p id="lightbox-hint" class="visually-hidden">
-			Use the zoom buttons, mouse wheel, pinch, or double-click or double-tap to zoom. Drag to pan
-			when zoomed in.
+			Use the zoom buttons, plus or minus keys, mouse wheel, pinch, or double-click or double-tap to
+			zoom. Press 0 to reset. Drag or use the arrow keys to pan when zoomed in.
 		</p>
+		<span class="visually-hidden" role="status" aria-live="polite" aria-atomic="true">
+			{announcedZoom}
+		</span>
 
-		<div class="zoom-viewport" bind:this={zoomViewport}>
+		<div class="zoom-viewport" class:zoomed={zoomState.isZoomed} bind:this={zoomViewport}>
 			<img
 				class="zoom-image"
 				bind:this={zoomImage}
-				src={selectedPreview.src}
+				src={zoomSrc}
 				alt={selectedPreview.alt}
 				width={PREVIEW_WIDTH}
 				height={PREVIEW_HEIGHT}
@@ -607,6 +743,18 @@
 		gap: 6px;
 	}
 
+	.zoom-status {
+		min-inline-size: 4.75ch;
+		color: var(--app-muted-strong);
+		font: inherit;
+		font-size: 12px;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+		line-height: 1;
+		text-align: center;
+		user-select: none;
+	}
+
 	.lightbox-button {
 		display: inline-flex;
 		align-items: center;
@@ -634,6 +782,19 @@
 		background: var(--app-secondary-hover);
 	}
 
+	.lightbox-button[aria-disabled='true'] {
+		border-color: var(--app-border);
+		background: transparent;
+		color: var(--app-muted);
+		cursor: not-allowed;
+		opacity: 0.5;
+	}
+
+	.lightbox-button[aria-disabled='true']:hover {
+		border-color: var(--app-border);
+		background: transparent;
+	}
+
 	.lightbox-button:focus-visible {
 		outline: 3px solid var(--app-focus);
 		outline-offset: 2px;
@@ -658,6 +819,10 @@
 		-webkit-user-select: none;
 		padding: clamp(14px, 3vw, 30px);
 		cursor: zoom-in;
+	}
+
+	.zoom-viewport.zoomed {
+		cursor: grab;
 	}
 
 	.zoom-image {
@@ -739,6 +904,11 @@
 		.chip:has(input:checked) {
 			outline: 2px solid Highlight;
 			outline-offset: -2px;
+		}
+
+		.lightbox-button[aria-disabled='true'] {
+			border-color: GrayText;
+			color: GrayText;
 		}
 	}
 </style>
