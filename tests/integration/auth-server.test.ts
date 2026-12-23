@@ -61,7 +61,8 @@ test('local production server: login, logout, and invalid-session cookie cleanup
 		assert.equal((response.text.match(/name="showcase-language"/g) ?? []).length, 2);
 		assert.match(response.text, /Sample preview/);
 		assert.match(response.text, /\/showcase\/classic-en\.webp/);
-		assert.match(response.text, /\/showcase\/ledger-es\.webp/);
+		assert.doesNotMatch(response.text, /\/showcase\/ledger-es\.webp/);
+		assert.equal((response.text.match(/class="invoice-image/g) ?? []).length, 10);
 		assert.match(response.text, /width="860"/);
 		assert.match(response.text, /height="1113"/);
 		assert.doesNotMatch(response.text, /data-template=/);

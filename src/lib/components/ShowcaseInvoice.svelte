@@ -14,6 +14,8 @@
 	const PREVIEW_HEIGHT = 1113;
 	const PAN_STEP_PX = 64;
 	const ZOOM_ANNOUNCE_DELAY_MS = 180;
+	const PRELOAD_IDLE_TIMEOUT_MS = 1200;
+	const PRELOAD_FALLBACK_DELAY_MS = 180;
 
 	const previews = INVOICE_TEMPLATES.flatMap((template) => {
 		const templateMeta = getInvoiceTemplateMeta(template.id);
@@ -42,6 +44,12 @@
 	let hdLoadedKey = $state<string | null>(null);
 	let hdRequestKey: string | null = null;
 	let hdLoader: HTMLImageElement | undefined;
+	let loadedPreviewKeys = $state<string[]>([]);
+	let preloadStarted = false;
+	let preloadFinished = false;
+	let preloadCursor = 0;
+	let preloadIdleHandle: number | undefined;
+	let preloadIdleType: 'idle' | 'timeout' | undefined;
 
 	let zoomState = $state<ZoomState>({
 		scale: 1,
@@ -77,11 +85,87 @@
 		}, ZOOM_ANNOUNCE_DELAY_MS);
 	}
 
+	function markPreviewLoaded(key: string) {
+		if (loadedPreviewKeys.includes(key)) return;
+		loadedPreviewKeys = [...loadedPreviewKeys, key];
+	}
+
+	function cancelIdlePreload() {
+		if (preloadIdleHandle === undefined) return;
+		if (preloadIdleType === 'idle' && typeof window.cancelIdleCallback === 'function') {
+			window.cancelIdleCallback(preloadIdleHandle);
+		} else {
+			clearTimeout(preloadIdleHandle);
+		}
+		preloadIdleHandle = undefined;
+		preloadIdleType = undefined;
+	}
+
+	function preloadRemainingNow() {
+		if (preloadFinished) return;
+		preloadStarted = true;
+		preloadFinished = true;
+		cancelIdlePreload();
+		for (const preview of previews) {
+			markPreviewLoaded(preview.key);
+		}
+	}
+
+	function scheduleIdlePreload() {
+		if (preloadFinished) return;
+
+		let next = previews[preloadCursor];
+		while (next && (next.key === selectedPreview.key || loadedPreviewKeys.includes(next.key))) {
+			preloadCursor += 1;
+			next = previews[preloadCursor];
+		}
+
+		if (!next) {
+			preloadFinished = true;
+			preloadIdleHandle = undefined;
+			return;
+		}
+
+		preloadCursor += 1;
+		const key = next.key;
+		const run = () => {
+			preloadIdleHandle = undefined;
+			preloadIdleType = undefined;
+			if (preloadFinished) return;
+			markPreviewLoaded(key);
+			scheduleIdlePreload();
+		};
+
+		if (typeof window.requestIdleCallback === 'function') {
+			preloadIdleType = 'idle';
+			preloadIdleHandle = window.requestIdleCallback(run, {
+				timeout: PRELOAD_IDLE_TIMEOUT_MS
+			});
+		} else {
+			preloadIdleType = 'timeout';
+			preloadIdleHandle = window.setTimeout(run, PRELOAD_FALLBACK_DELAY_MS);
+		}
+	}
+
+	function startIdlePreload() {
+		if (preloadStarted || preloadFinished) return;
+		preloadStarted = true;
+		scheduleIdlePreload();
+	}
+
 	onMount(() => {
 		if (zoomImage && zoomViewport) {
 			zoomController = initZoomable(zoomImage, zoomViewport, { onChange: handleZoomChange });
 		}
+		const handleWindowLoad = () => startIdlePreload();
+		if (document.readyState === 'complete') {
+			startIdlePreload();
+		} else {
+			window.addEventListener('load', handleWindowLoad, { once: true });
+		}
 		return () => {
+			window.removeEventListener('load', handleWindowLoad);
+			cancelIdlePreload();
 			if (announceTimer !== undefined) {
 				clearTimeout(announceTimer);
 				announceTimer = undefined;
@@ -99,11 +183,13 @@
 
 	function selectTemplate(next: InvoiceTemplateId) {
 		if (next === template) return;
+		preloadRemainingNow();
 		template = next;
 	}
 
 	function selectLanguage(next: InvoiceLanguage) {
 		if (next === language) return;
+		preloadRemainingNow();
 		language = next;
 	}
 
@@ -131,6 +217,7 @@
 
 	async function openLightbox() {
 		if (!dialog || dialog.open) return;
+		startIdlePreload();
 		dialog.showModal();
 		preloadZoomSource(selectedPreview);
 		await tick();
@@ -235,6 +322,8 @@
 								name="showcase-template"
 								value={option.id}
 								checked={template === option.id}
+								onpointerdown={preloadRemainingNow}
+								onfocus={preloadRemainingNow}
 								onchange={() => selectTemplate(option.id)}
 							/>
 							<span class="chip-dot" aria-hidden="true"></span>
@@ -256,6 +345,8 @@
 								name="showcase-language"
 								value={option.id}
 								checked={language === option.id}
+								onpointerdown={preloadRemainingNow}
+								onfocus={preloadRemainingNow}
 								onchange={() => selectLanguage(option.id)}
 							/>
 							<span class="chip-dot" aria-hidden="true"></span>
@@ -276,16 +367,17 @@
 				<span class="invoice-stack">
 					{#each previews as preview (preview.key)}
 						{@const active = preview.template === template && preview.language === language}
+						{@const shouldLoad = active || loadedPreviewKeys.includes(preview.key)}
 						<img
 							class="invoice-image"
 							class:active
-							src={preview.src}
+							src={shouldLoad ? preview.src : undefined}
 							alt=""
 							aria-hidden="true"
 							width={PREVIEW_WIDTH}
 							height={PREVIEW_HEIGHT}
 							loading="eager"
-							fetchpriority={preview.key === 'classic-en' ? 'high' : 'low'}
+							fetchpriority={active ? 'high' : 'low'}
 							decoding="async"
 							draggable="false"
 						/>
