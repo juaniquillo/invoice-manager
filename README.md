@@ -1,5 +1,7 @@
 # Invoice Manager
 
+[![CI](https://github.com/juaniquillo/invoice-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/juaniquillo/invoice-manager/actions/workflows/ci.yml)
+
 A local web application for managing clients and invoices. Built with **SvelteKit**, **TypeScript**, **SQLite**, and the Node adapter.
 
 ## Requirements
@@ -134,7 +136,7 @@ All integration tests use temporary databases, random ports, and cleaned-up temp
 Run through these before relying on a new build:
 
 1. `npm run verify` passes.
-2. `npm run dev` → open `/` without signing in → confirm the network panel requests only `classic-en.webp` initially, then the remaining previews after idle or after the first template/language control interaction → switch templates and languages in the sample preview → confirm images use fictional John Doe data, labels/dates translate, and the preview keeps fixed proportions on mobile → click/tap the preview to open the lightbox → confirm the zoom variant loads only after opening and textures stay sharp when zoomed in on a HiDPI display → test wheel/pinch, double-click/double-tap zoom, drag pan, zoom buttons, `+`/`-`/`0` keys, arrow-key panning, the announced zoom percentage, disabled button states, Reset, Close, and Escape → toggle light/dark theme from the header and confirm previews stay on light paper → Open workspace → sign in → Settings → Clients → create, search, edit, archive, and restore a client → Invoices → search by number, client, company, or status label and confirm the active status tab and Clear links keep their filters.
+2. `npm run dev` → open `/` without signing in → confirm the network panel requests only `classic-en.webp` initially, then the remaining previews after idle or after the first template/language control interaction → switch templates and languages in the sample preview → confirm images use fictional John Doe data, labels/dates translate, and the preview keeps fixed proportions on mobile → click/tap the preview to open the lightbox → confirm the zoom variant loads only after opening and textures stay sharp when zoomed in on a HiDPI display → test wheel/pinch, double-click/double-tap zoom, drag pan, zoom buttons, `+`/`-`/`0` keys, arrow-key panning, the announced zoom percentage, disabled button states, Reset, Close, and Escape → toggle light/dark theme from the header and confirm previews stay on light paper → Open workspace → sign in → Settings → Clients → create, search, edit, archive, and restore a client → Invoices → search by number, client, company, or status label and confirm the active status tab and Clear links keep their filters → confirm the header and footer GitHub source links open the repository in a new tab.
 3. After changing invoice template styles, run `npm run showcase:images` and confirm the updated standard and zoom images render correctly in light/dark mode.
 4. Settings → choose a default template from the preview cards → save.
 5. Settings → choose Spanish as the default invoice language → save → New invoice → confirm the draft starts in Spanish and its language card matches the default.
