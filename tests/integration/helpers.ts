@@ -17,6 +17,16 @@ const TSX_CLI = resolve(REPO_ROOT, 'node_modules/tsx/dist/cli.mjs');
 const ISOLATED_ENV_KEYS = [
 	'DATABASE_PATH',
 	'BACKUP_DIR',
+	'BACKUP_DRIVERS',
+	'BACKUP_KEEP',
+	'S3_ENDPOINT',
+	'S3_REGION',
+	'S3_BUCKET',
+	'S3_ACCESS_KEY_ID',
+	'S3_SECRET_ACCESS_KEY',
+	'S3_SESSION_TOKEN',
+	'S3_PREFIX',
+	'S3_FORCE_PATH_STYLE',
 	'ADMIN_EMAIL',
 	'ADMIN_PASSWORD',
 	'HOST',
@@ -25,7 +35,7 @@ const ISOLATED_ENV_KEYS = [
 ];
 
 export function testEnv(extra: Record<string, string | undefined> = {}): NodeJS.ProcessEnv {
-	const env: NodeJS.ProcessEnv = { ...process.env };
+	const env: NodeJS.ProcessEnv = { ...process.env, SKIP_PROJECT_ENV_FILE: '1' };
 	for (const key of ISOLATED_ENV_KEYS) delete env[key];
 	for (const [key, value] of Object.entries(extra)) {
 		if (value === undefined) delete env[key];
@@ -55,6 +65,33 @@ export function runTsxScript(
 		stdout: result.stdout ?? '',
 		stderr: result.stderr ?? ''
 	};
+}
+
+export function runTsxScriptAsync(
+	script: string,
+	env: Record<string, string | undefined> = {},
+	options: { input?: string; args?: string[] } = {}
+): Promise<{ status: number; stdout: string; stderr: string }> {
+	return new Promise((resolvePromise, rejectPromise) => {
+		const child = spawn(process.execPath, [TSX_CLI, script, ...(options.args ?? [])], {
+			cwd: REPO_ROOT,
+			env: testEnv(env),
+			stdio: ['pipe', 'pipe', 'pipe']
+		});
+		let stdout = '';
+		let stderr = '';
+		child.stdout?.on('data', (chunk: Buffer | string) => {
+			stdout += chunk.toString();
+		});
+		child.stderr?.on('data', (chunk: Buffer | string) => {
+			stderr += chunk.toString();
+		});
+		child.on('error', rejectPromise);
+		child.on('close', (code) => {
+			resolvePromise({ status: code ?? 1, stdout, stderr });
+		});
+		child.stdin?.end(options.input ?? '');
+	});
 }
 
 export interface TestDatabase {
