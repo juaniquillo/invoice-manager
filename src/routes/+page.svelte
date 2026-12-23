@@ -5,6 +5,7 @@
 
 	const year = new Date().getFullYear();
 	const workspaceHref = resolve('/admin');
+	const sourceUrl = 'https://github.com/juaniquillo/invoice-manager';
 
 	const highlights = [
 		'Local SQLite file',
@@ -111,6 +112,20 @@
 
 			<div class="header-actions">
 				<ThemeToggle />
+				<a
+					class="source-link"
+					href={sourceUrl}
+					target="_blank"
+					rel="noopener noreferrer"
+					aria-label="View Invoice Manager source on GitHub (opens in a new tab)"
+					title="View source on GitHub"
+				>
+					<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+						<path
+							d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.02 1.75 2.68 1.25 3.33.95.1-.74.4-1.25.72-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .96-.31 3.14 1.18a10.9 10.9 0 0 1 2.86-.39c.97 0 1.95.13 2.86.39 2.18-1.49 3.14-1.18 3.14-1.18.62 1.59.23 2.76.11 3.05.73.81 1.18 1.83 1.18 3.09 0 4.41-2.69 5.38-5.25 5.67.41.35.78 1.05.78 2.12 0 1.53-.01 2.76-.01 3.14 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"
+						/>
+					</svg>
+				</a>
 				<a class="header-cta" href={workspaceHref}>
 					Open workspace
 					<svg
@@ -394,7 +409,18 @@
 				<span class="brand-mark small" aria-hidden="true">F</span>
 				<span>Invoice Manager · {year}</span>
 			</div>
-			<p>SvelteKit · SQLite · Private by default</p>
+			<div class="footer-meta">
+				<p>SvelteKit · SQLite · Private by default</p>
+				<a class="footer-link" href={sourceUrl} target="_blank" rel="noopener noreferrer">
+					<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+						<path
+							d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.02 1.75 2.68 1.25 3.33.95.1-.74.4-1.25.72-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .96-.31 3.14 1.18a10.9 10.9 0 0 1 2.86-.39c.97 0 1.95.13 2.86.39 2.18-1.49 3.14-1.18 3.14-1.18.62 1.59.23 2.76.11 3.05.73.81 1.18 1.83 1.18 3.09 0 4.41-2.69 5.38-5.25 5.67.41.35.78 1.05.78 2.12 0 1.53-.01 2.76-.01 3.14 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"
+						/>
+					</svg>
+					<span>View source on GitHub</span>
+					<span class="visually-hidden"> (opens in a new tab)</span>
+				</a>
+			</div>
 		</div>
 	</footer>
 </div>
@@ -570,6 +596,38 @@
 		display: flex;
 		align-items: center;
 		gap: 10px;
+	}
+
+	.source-link {
+		display: grid;
+		flex: none;
+		place-items: center;
+		inline-size: 42px;
+		block-size: 42px;
+		border: 1px solid var(--app-border-strong);
+		border-radius: 10px;
+		background: var(--app-surface);
+		color: var(--app-muted-strong);
+		text-decoration: none;
+		transition:
+			background-color 0.15s ease,
+			border-color 0.15s ease,
+			color 0.15s ease;
+	}
+
+	.source-link:hover {
+		border-color: var(--app-border-hover);
+		background: var(--app-secondary-hover);
+		color: var(--app-text);
+	}
+
+	.source-link:focus-visible {
+		outline: 3px solid var(--app-focus);
+		outline-offset: 2px;
+	}
+
+	.source-link svg {
+		display: block;
 	}
 
 	.header-cta {
@@ -1128,6 +1186,60 @@
 		margin: 0;
 	}
 
+	.footer-meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 6px 18px;
+	}
+
+	.footer-link {
+		display: inline-flex;
+		align-items: center;
+		gap: 7px;
+		min-block-size: 32px;
+		color: var(--app-muted-strong);
+		font-size: 12px;
+		font-weight: 600;
+		text-decoration: none;
+		text-underline-offset: 4px;
+		transition: color 0.15s ease;
+	}
+
+	.footer-link:hover {
+		color: var(--app-text);
+		text-decoration: underline;
+	}
+
+	.footer-link:focus-visible {
+		border-radius: 4px;
+		outline: 3px solid var(--app-focus);
+		outline-offset: 3px;
+	}
+
+	.footer-link svg {
+		flex: none;
+	}
+
+	.visually-hidden {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		margin: -1px;
+		padding: 0;
+		overflow: hidden;
+		clip-path: inset(50%);
+		border: 0;
+		white-space: nowrap;
+	}
+
+	@media (pointer: coarse) {
+		.source-link {
+			inline-size: 44px;
+			block-size: 44px;
+		}
+	}
+
 	@media (width < 980px) {
 		.hero {
 			grid-template-columns: minmax(0, 1fr);
@@ -1206,6 +1318,10 @@
 
 		.header-actions {
 			gap: 6px;
+		}
+
+		.source-link {
+			display: none;
 		}
 
 		.header-cta {

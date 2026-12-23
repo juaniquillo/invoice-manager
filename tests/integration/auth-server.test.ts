@@ -57,11 +57,20 @@ test('local production server: login, logout, and invalid-session cookie cleanup
 		assert.match(response.text, /Draft, check, issue\. Nothing slips through\./);
 		assert.match(response.text, /Your invoices belong on your machine\./);
 		assert.match(response.text, /href="[^"]*admin"/);
+		assert.match(response.text, /href="https:\/\/github\.com\/juaniquillo\/invoice-manager"/);
+		assert.match(
+			response.text,
+			/aria-label="View Invoice Manager source on GitHub \(opens in a new tab\)"/
+		);
+		assert.match(response.text, /View source on GitHub/);
+		assert.match(response.text, /target="_blank"/);
+		assert.match(response.text, /rel="noopener noreferrer"/);
 		assert.equal((response.text.match(/name="showcase-template"/g) ?? []).length, 5);
 		assert.equal((response.text.match(/name="showcase-language"/g) ?? []).length, 2);
 		assert.match(response.text, /Sample preview/);
 		assert.match(response.text, /\/showcase\/classic-en\.webp/);
-		assert.match(response.text, /\/showcase\/ledger-es\.webp/);
+		assert.doesNotMatch(response.text, /\/showcase\/ledger-es\.webp/);
+		assert.equal((response.text.match(/class="invoice-image/g) ?? []).length, 10);
 		assert.match(response.text, /width="860"/);
 		assert.match(response.text, /height="1113"/);
 		assert.doesNotMatch(response.text, /data-template=/);
