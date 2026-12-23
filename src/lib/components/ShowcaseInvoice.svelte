@@ -26,6 +26,7 @@
 				templateName: templateMeta.name,
 				languageName: languageMeta.name,
 				src: `/showcase/${template.id}-${language.id}.webp`,
+				zoomSrc: `/showcase/zoom/${template.id}-${language.id}.webp`,
 				alt: `Sample invoice in the ${templateMeta.name} template with ${languageMeta.name} labels and dates.`
 			};
 		});
@@ -38,6 +39,9 @@
 	let zoomViewport = $state<HTMLDivElement>();
 	let zoomController: ZoomController | undefined;
 	let announceTimer: ReturnType<typeof setTimeout> | undefined;
+	let hdLoadedKey = $state<string | null>(null);
+	let hdRequestKey: string | null = null;
+	let hdLoader: HTMLImageElement | undefined;
 
 	let zoomState = $state<ZoomState>({
 		scale: 1,
@@ -53,6 +57,10 @@
 	const selectedPreview = $derived(
 		previews.find((preview) => preview.template === template && preview.language === language) ??
 			previews[0]
+	);
+
+	const zoomSrc = $derived(
+		hdLoadedKey === selectedPreview.key ? selectedPreview.zoomSrc : selectedPreview.src
 	);
 
 	function handleZoomChange(next: ZoomState) {
@@ -78,6 +86,12 @@
 				clearTimeout(announceTimer);
 				announceTimer = undefined;
 			}
+			if (hdLoader) {
+				hdLoader.onload = null;
+				hdLoader.onerror = null;
+				hdLoader = undefined;
+			}
+			hdRequestKey = null;
 			zoomController?.destroy();
 			zoomController = undefined;
 		};
@@ -93,9 +107,32 @@
 		language = next;
 	}
 
+	function preloadZoomSource(preview: (typeof previews)[number]) {
+		if (hdLoadedKey === preview.key || hdRequestKey === preview.key) return;
+
+		const key = preview.key;
+		const loader = new Image();
+		hdRequestKey = key;
+		hdLoader = loader;
+
+		const finish = () => {
+			if (hdLoader === loader) hdLoader = undefined;
+			if (hdRequestKey === key) hdRequestKey = null;
+		};
+
+		loader.onload = () => {
+			finish();
+			if (selectedPreview.key === key) hdLoadedKey = key;
+		};
+		loader.onerror = finish;
+		loader.fetchPriority = 'high';
+		loader.src = preview.zoomSrc;
+	}
+
 	async function openLightbox() {
 		if (!dialog || dialog.open) return;
 		dialog.showModal();
+		preloadZoomSource(selectedPreview);
 		await tick();
 		zoomController?.reset();
 	}
@@ -111,7 +148,11 @@
 	}
 
 	function handleZoomImageLoad() {
-		zoomController?.reset();
+		if (dialog?.open) {
+			zoomController?.refresh();
+		} else {
+			zoomController?.reset();
+		}
 	}
 
 	function zoomIn() {
@@ -365,7 +406,7 @@
 			<img
 				class="zoom-image"
 				bind:this={zoomImage}
-				src={selectedPreview.src}
+				src={zoomSrc}
 				alt={selectedPreview.alt}
 				width={PREVIEW_WIDTH}
 				height={PREVIEW_HEIGHT}

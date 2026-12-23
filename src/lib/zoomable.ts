@@ -1,4 +1,5 @@
 const MIN_SCALE = 1;
+const MAX_ZOOM_SCALE = 4;
 const CENTER_ZOOM_STEP = 1.5;
 const WHEEL_ZOOM_SPEED = 0.002;
 const DOUBLE_TAP_DELAY_MS = 340;
@@ -24,6 +25,7 @@ export interface ZoomController {
 	zoomOut(): void;
 	toggleFullSize(): void;
 	panBy(deltaX: number, deltaY: number): void;
+	refresh(): void;
 	destroy(): void;
 }
 
@@ -92,7 +94,11 @@ export function initZoomable(
 			return MIN_SCALE;
 		}
 
-		return Math.max(MIN_SCALE, image.naturalWidth / image.clientWidth);
+		const deviceScale = Math.max(1, window.devicePixelRatio || 1);
+		return Math.max(
+			MIN_SCALE,
+			Math.min(MAX_ZOOM_SCALE, image.naturalWidth / (image.clientWidth * deviceScale))
+		);
 	};
 
 	const notify = (): void => {
@@ -378,6 +384,11 @@ export function initZoomable(
 			if (scale <= MIN_SCALE + SCALE_EPSILON) return;
 			translateX += deltaX;
 			translateY += deltaY;
+			apply();
+		},
+		refresh: () => {
+			const limit = maxScale();
+			scale = Math.max(MIN_SCALE, Math.min(scale, limit));
 			apply();
 		},
 		destroy

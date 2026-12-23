@@ -92,6 +92,11 @@ test('local production server: login, logout, and invalid-session cookie cleanup
 		assert.match(imageResponse.headers.get('content-type') ?? '', /image\/webp/);
 		assert.ok((await imageResponse.arrayBuffer()).byteLength > 1000);
 
+		const zoomImageResponse = await fetch(`${baseUrl}/showcase/zoom/classic-en.webp`);
+		assert.equal(zoomImageResponse.status, 200);
+		assert.match(zoomImageResponse.headers.get('content-type') ?? '', /image\/webp/);
+		assert.ok((await zoomImageResponse.arrayBuffer()).byteLength > 1000);
+
 		response = await httpRequest(baseUrl, '/showcase/classic/en');
 		assert.equal(response.status, 404);
 

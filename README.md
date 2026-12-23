@@ -33,9 +33,9 @@ Then open <http://localhost:5173/login> and sign in. Routes starting with `/admi
 
 ### Home page
 
-The root route `/` is a public landing page built around a preview slider of the five invoice templates. The slider displays pre-rendered WebP images generated from the actual invoice HTML for English and Spanish, using fictional John Doe / Jane Doe sample data. Because the images share a fixed 860×1113 Letter-like canvas, the preview keeps the same proportions on desktop, mobile, and print. Regenerate them after changing invoice template styles or the sample content with `npm run showcase:images` (uses the installed Chrome or Edge via `playwright-core`; override with `SHOWCASE_BROWSER_PATH` if needed).
+The root route `/` is a public landing page built around a preview slider of the five invoice templates. The slider displays pre-rendered WebP images generated from the actual invoice HTML for English and Spanish, using fictional John Doe / Jane Doe sample data. Because the images share a fixed 860×1113 Letter-like canvas, the preview keeps the same proportions on desktop, mobile, and print. Regenerate them after changing invoice template styles or the sample content with `npm run showcase:images` (uses the installed Chrome or Edge via `playwright-core`; override with `SHOWCASE_BROWSER_PATH` if needed). The command writes the standard 2× previews to `static/showcase/` and 4× zoom-only variants to `static/showcase/zoom/`; the zoom files are never fetched on initial page load.
 
-Clicking or tapping the preview opens a native modal lightbox using the current template and language image. Inside it, zoom with the mouse wheel or pinch, double-click/double-tap, the toolbar buttons, or the `+`/`-` keys; press `0` to reset, drag or use the arrow keys to pan when zoomed, and read the live zoom percentage in the toolbar. Unavailable zoom controls are visibly dimmed and marked disabled. Escape or the Close button dismisses the lightbox and returns focus to the preview.
+Clicking or tapping the preview opens a native modal lightbox using the current template and language image. The base 2× image appears immediately and the 4× zoom variant is preloaded on demand and swapped in without resetting the current zoom or pan. At high zoom levels the 2× image would run out of pixels on HiDPI displays, so the zoom controller caps scaling at the loaded image’s device-pixel limit (up to 400%). Inside the lightbox, zoom with the mouse wheel or pinch, double-click/double-tap, the toolbar buttons, or the `+`/`-` keys; press `0` to reset, drag or use the arrow keys to pan when zoomed, and read the live zoom percentage in the toolbar. Unavailable zoom controls are visibly dimmed and marked disabled. Escape or the Close button dismisses the lightbox and returns focus to the preview.
 
 ### Appearance and theme
 
@@ -82,28 +82,28 @@ Drafts stay unnumbered and editable until they are issued. They can be saved and
 
 ## Scripts
 
-| Command                    | What it does                                                                |
-| -------------------------- | --------------------------------------------------------------------------- |
-| `npm run dev`              | Starts the development server on port 5173.                                 |
-| `npm run dev:lan`          | Starts the dev server on all interfaces for quick phone testing.            |
-| `npm run build`            | Builds the production server with `adapter-node`.                           |
-| `npm run start`            | Runs the production build on `127.0.0.1:3000`.                              |
-| `npm run start:lan`        | Runs the production build on the LAN with automatic `ORIGIN` setup.         |
-| `npm run preview`          | Previews the Vite build.                                                    |
-| `npm run check`            | Runs TypeScript and Svelte diagnostics.                                     |
-| `npm run test`             | Runs fast unit tests using Node’s test runner through `tsx`.                |
-| `npm run test:integration` | Builds, then runs temporary-database HTTP, auth, backup, and restore tests. |
-| `npm run verify`           | Runs `check`, unit tests, build, and integration tests.                     |
-| `npm run lint`             | Checks formatting with Prettier and runs ESLint.                            |
-| `npm run format`           | Formats the project files.                                                  |
-| `npm run db:generate`      | Generates a SQL migration from schema changes.                              |
-| `npm run db:migrate`       | Applies pending migrations to the database.                                 |
-| `npm run db:seed`          | Loads the sample data if it is not already present.                         |
-| `npm run db:setup`         | Runs `db:migrate` followed by `db:seed`.                                    |
-| `npm run db:backup`        | Creates a verified, WAL-safe SQLite backup.                                 |
-| `npm run db:restore`       | Restores a backup after validation and a safety backup.                     |
-| `npm run showcase:images`  | Rebuilds and regenerates the landing-page template preview images.          |
-| `npm run admin:create`     | Creates the single administrator account (email + password).                |
+| Command                    | What it does                                                                 |
+| -------------------------- | ---------------------------------------------------------------------------- |
+| `npm run dev`              | Starts the development server on port 5173.                                  |
+| `npm run dev:lan`          | Starts the dev server on all interfaces for quick phone testing.             |
+| `npm run build`            | Builds the production server with `adapter-node`.                            |
+| `npm run start`            | Runs the production build on `127.0.0.1:3000`.                               |
+| `npm run start:lan`        | Runs the production build on the LAN with automatic `ORIGIN` setup.          |
+| `npm run preview`          | Previews the Vite build.                                                     |
+| `npm run check`            | Runs TypeScript and Svelte diagnostics.                                      |
+| `npm run test`             | Runs fast unit tests using Node’s test runner through `tsx`.                 |
+| `npm run test:integration` | Builds, then runs temporary-database HTTP, auth, backup, and restore tests.  |
+| `npm run verify`           | Runs `check`, unit tests, build, and integration tests.                      |
+| `npm run lint`             | Checks formatting with Prettier and runs ESLint.                             |
+| `npm run format`           | Formats the project files.                                                   |
+| `npm run db:generate`      | Generates a SQL migration from schema changes.                               |
+| `npm run db:migrate`       | Applies pending migrations to the database.                                  |
+| `npm run db:seed`          | Loads the sample data if it is not already present.                          |
+| `npm run db:setup`         | Runs `db:migrate` followed by `db:seed`.                                     |
+| `npm run db:backup`        | Creates a verified, WAL-safe SQLite backup.                                  |
+| `npm run db:restore`       | Restores a backup after validation and a safety backup.                      |
+| `npm run showcase:images`  | Rebuilds and regenerates the 2× landing and 4× zoom template preview images. |
+| `npm run admin:create`     | Creates the single administrator account (email + password).                 |
 
 ## Local tests
 
@@ -134,8 +134,8 @@ All integration tests use temporary databases, random ports, and cleaned-up temp
 Run through these before relying on a new build:
 
 1. `npm run verify` passes.
-2. `npm run dev` → open `/` without signing in → switch templates and languages in the sample preview → confirm images use fictional John Doe data, labels/dates translate, and the preview keeps fixed proportions on mobile → click/tap the preview to open the lightbox → test wheel/pinch, double-click/double-tap zoom, drag pan, zoom buttons, `+`/`-`/`0` keys, arrow-key panning, the announced zoom percentage, disabled button states, Reset, Close, and Escape → toggle light/dark theme from the header and confirm previews stay on light paper → Open workspace → sign in → Settings → Clients → create, search, edit, archive, and restore a client → Invoices → search by number, client, company, or status label and confirm the active status tab and Clear links keep their filters.
-3. After changing invoice template styles, run `npm run showcase:images` and confirm the updated images render correctly in light/dark mode.
+2. `npm run dev` → open `/` without signing in → switch templates and languages in the sample preview → confirm images use fictional John Doe data, labels/dates translate, and the preview keeps fixed proportions on mobile → click/tap the preview to open the lightbox → confirm the zoom variant loads only after opening and textures stay sharp when zoomed in on a HiDPI display → test wheel/pinch, double-click/double-tap zoom, drag pan, zoom buttons, `+`/`-`/`0` keys, arrow-key panning, the announced zoom percentage, disabled button states, Reset, Close, and Escape → toggle light/dark theme from the header and confirm previews stay on light paper → Open workspace → sign in → Settings → Clients → create, search, edit, archive, and restore a client → Invoices → search by number, client, company, or status label and confirm the active status tab and Clear links keep their filters.
+3. After changing invoice template styles, run `npm run showcase:images` and confirm the updated standard and zoom images render correctly in light/dark mode.
 4. Settings → choose a default template from the preview cards → save.
 5. Settings → choose Spanish as the default invoice language → save → New invoice → confirm the draft starts in Spanish and its language card matches the default.
 6. New invoice → select a client → switch templates and languages → add two line items with decimals → add IVU → use **Save & preview** → verify the saved values, **DRAFT** or **BORRADOR** watermark, live business/client details, and **Edit draft** link → return to the editor.
@@ -284,7 +284,7 @@ Copyright (c) 2026 Juaniquillo.
 - `src/lib/server/db/` — database schema, connection, and client.
 - `drizzle/` — versioned SQL migrations. `0003_due_date_label_default.sql` updates the English due-date default while backing up and restoring `invoice_items` around SQLite’s table rebuild. `0004_invoice_voiding.sql` adds `voided_at` and `void_reason` to `invoices` without rebuilding the table. `0005_invoice_language.sql` adds `language` to `invoices` and `default_invoice_language` to `settings`, both defaulting to `en`.
 - `scripts/` — command-line tasks: `seed.ts`, `create-admin.ts`, `backup.ts`, `restore.ts`, `backup-utils.ts`, `generate-showcase-images.ts`, and `start-server.mjs`.
-- `static/showcase/` — generated 2× WebP previews for each template and document language (`860×1113` CSS aspect ratio).
+- `static/showcase/` — generated 2× WebP previews for each template and document language (`860×1113` CSS aspect ratio); `static/showcase/zoom/` holds the 4× on-demand lightbox zoom variants.
 - `tests/` — unit and integration tests using Node’s built-in test runner via `tsx`.
 - `data/` — local data ignored by Git, including `data/backups/`.
 - `reference/HDLC-2026-001.html` — original Spanish invoice kept untouched as a visual and print reference.
