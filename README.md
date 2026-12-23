@@ -35,7 +35,7 @@ Then open <http://localhost:5173/login> and sign in. Routes starting with `/admi
 
 The root route `/` is a public landing page built around a preview slider of the five invoice templates. The slider displays pre-rendered WebP images generated from the actual invoice HTML for English and Spanish, using fictional John Doe / Jane Doe sample data. Because the images share a fixed 860×1113 Letter-like canvas, the preview keeps the same proportions on desktop, mobile, and print. Regenerate them after changing invoice template styles or the sample content with `npm run showcase:images` (uses the installed Chrome or Edge via `playwright-core`; override with `SHOWCASE_BROWSER_PATH` if needed).
 
-Clicking or tapping the preview opens a native modal lightbox using the current template and language image. Inside it, zoom with the mouse wheel or pinch, double-click/double-tap/native buttons, drag to pan when zoomed, or reset from the toolbar. Escape or the Close button dismisses it and returns focus to the preview.
+Clicking or tapping the preview opens a native modal lightbox using the current template and language image. Inside it, zoom with the mouse wheel or pinch, double-click/double-tap, the toolbar buttons, or the `+`/`-` keys; press `0` to reset, drag or use the arrow keys to pan when zoomed, and read the live zoom percentage in the toolbar. Unavailable zoom controls are visibly dimmed and marked disabled. Escape or the Close button dismisses the lightbox and returns focus to the preview.
 
 ### Appearance and theme
 
@@ -134,7 +134,7 @@ All integration tests use temporary databases, random ports, and cleaned-up temp
 Run through these before relying on a new build:
 
 1. `npm run verify` passes.
-2. `npm run dev` → open `/` without signing in → switch templates and languages in the sample preview → confirm images use fictional John Doe data, labels/dates translate, and the preview keeps fixed proportions on mobile → click/tap the preview to open the lightbox → test wheel/pinch, double-click/double-tap zoom, drag pan, zoom buttons, reset, Close, and Escape → toggle light/dark theme from the header and confirm previews stay on light paper → Open workspace → sign in → Settings → Clients → create, search, edit, archive, and restore a client → Invoices → search by number, client, company, or status label and confirm the active status tab and Clear links keep their filters.
+2. `npm run dev` → open `/` without signing in → switch templates and languages in the sample preview → confirm images use fictional John Doe data, labels/dates translate, and the preview keeps fixed proportions on mobile → click/tap the preview to open the lightbox → test wheel/pinch, double-click/double-tap zoom, drag pan, zoom buttons, `+`/`-`/`0` keys, arrow-key panning, the announced zoom percentage, disabled button states, Reset, Close, and Escape → toggle light/dark theme from the header and confirm previews stay on light paper → Open workspace → sign in → Settings → Clients → create, search, edit, archive, and restore a client → Invoices → search by number, client, company, or status label and confirm the active status tab and Clear links keep their filters.
 3. After changing invoice template styles, run `npm run showcase:images` and confirm the updated images render correctly in light/dark mode.
 4. Settings → choose a default template from the preview cards → save.
 5. Settings → choose Spanish as the default invoice language → save → New invoice → confirm the draft starts in Spanish and its language card matches the default.
@@ -266,7 +266,7 @@ Copyright (c) 2026 Juaniquillo.
 - `src/lib/components/LanguagePicker.svelte` — accessible radio-card picker for English and Spanish invoice labels and dates.
 - `src/lib/components/ThemeToggle.svelte` — accessible two-state sun/moon switch that overrides or restores the system color scheme.
 - `src/lib/components/ShowcaseInvoice.svelte` — landing-page image slider with template/language controls, fixed-aspect preview images, and the native zoomable lightbox.
-- `src/lib/zoomable.ts` — pointer-anchored zoom/pan controller for the lightbox image: wheel zoom, pinch zoom, double-click/double-tap toggle, drag panning, and toolbar controls.
+- `src/lib/zoomable.ts` — pointer-anchored zoom/pan controller for the lightbox image: wheel zoom, pinch zoom, double-click/double-tap toggle, drag/keyboard panning, state notifications for toolbar controls, and reset.
 - `src/lib/showcase-invoice.ts` — fictional John Doe / Jane Doe sample invoice data used only to generate landing preview images.
 - `src/lib/components/InvoiceDocument.svelte` — chooses the invoice template from the saved template ID, with Classic as the safe fallback.
 - `src/lib/components/InvoicePreview.svelte` — shared document preview wrapper with the **VOID**/**DRAFT** watermark overlay used by draft and issued previews.
