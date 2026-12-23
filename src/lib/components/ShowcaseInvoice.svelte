@@ -1,104 +1,102 @@
 <script lang="ts">
-	import { flushSync } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import {
 		INVOICE_LANGUAGES,
 		INVOICE_TEMPLATES,
-		type InvoiceDocumentData,
+		getInvoiceLanguageMeta,
+		getInvoiceTemplateMeta,
 		type InvoiceLanguage,
 		type InvoiceTemplateId
 	} from '../invoices';
-	import InvoiceDocument from './InvoiceDocument.svelte';
+	import { initZoomable, type ZoomController } from '../zoomable';
 
-	const sampleBase: Omit<InvoiceDocumentData, 'template' | 'language'> = {
-		number: 'JQ-2026-014',
-		statusLabel: 'Deposit · 50%',
-		issueDate: '2026-12-09',
-		dueDateLabel: 'Due on receipt',
-		currency: 'USD',
-		taxRateBps: 1150,
-		subtotalCents: 475000,
-		taxCents: 54625,
-		totalCents: 529625,
-		balanceLabel: 'Balance on delivery',
-		balanceCents: 200000,
-		terms: '50% deposit on signing. Work begins once the deposit clears.',
-		paymentInstructions: 'ACH or bank transfer. Banking details shared separately.',
-		notes: 'Thank you for your business. Looking forward to building something lasting.',
-		issuer: {
-			name: 'Juaniquillo Studio',
-			address: '123 Calle Sol\nSan Juan, PR 00901',
-			contact: 'hello@juaniquillo.test · (787) 555-0100',
-			taxId: 'EIN / Tax ID: 12-3456789',
-			footerName: 'Juaniquillo Studio'
-		},
-		client: {
-			name: 'Northwind Labs',
-			company: 'Product design studio',
-			address: '45 Harbor Ave\nMayagüez, PR 00680',
-			email: 'billing@northwind.test'
-		},
-		items: [
-			{
-				title: 'Phase A — Website redesign',
-				description: 'Discovery, design system, and responsive front-end build.',
-				quantityMilli: 1000,
-				unitPriceCents: 400000,
-				amountCents: 400000
-			},
-			{
-				title: 'Care plan',
-				description: 'Hosting, updates, and support · 3 months',
-				quantityMilli: 3000,
-				unitPriceCents: 25000,
-				amountCents: 75000
-			}
-		]
-	};
+	const PREVIEW_WIDTH = 860;
+	const PREVIEW_HEIGHT = 1113;
 
-	type ScopedTransitionElement = HTMLElement & {
-		startViewTransition?: (callback: () => void) => { ready: Promise<void> };
-	};
+	const previews = INVOICE_TEMPLATES.flatMap((template) => {
+		const templateMeta = getInvoiceTemplateMeta(template.id);
+		return INVOICE_LANGUAGES.map((language) => {
+			const languageMeta = getInvoiceLanguageMeta(language.id);
+			return {
+				key: `${template.id}-${language.id}`,
+				template: template.id,
+				language: language.id,
+				templateName: templateMeta.name,
+				languageName: languageMeta.name,
+				src: `/showcase/${template.id}-${language.id}.webp`,
+				alt: `Sample invoice in the ${templateMeta.name} template with ${languageMeta.name} labels and dates.`
+			};
+		});
+	});
 
 	let template = $state<InvoiceTemplateId>('classic');
 	let language = $state<InvoiceLanguage>('en');
-	let showcase = $state<HTMLDivElement>();
+	let dialog = $state<HTMLDialogElement>();
+	let zoomImage = $state<HTMLImageElement>();
+	let zoomViewport = $state<HTMLDivElement>();
+	let zoomController: ZoomController | undefined;
 
-	const invoice = $derived<InvoiceDocumentData>({
-		...sampleBase,
-		template,
-		language
-	});
+	const selectedPreview = $derived(
+		previews.find((preview) => preview.template === template && preview.language === language) ??
+			previews[0]
+	);
 
-	function runPreviewTransition(update: () => void) {
-		const scope = showcase as ScopedTransitionElement | undefined;
-		if (!scope?.startViewTransition) {
-			update();
-			return;
+	onMount(() => {
+		if (zoomImage && zoomViewport) {
+			zoomController = initZoomable(zoomImage, zoomViewport);
 		}
-
-		const transition = scope.startViewTransition(() => {
-			flushSync(update);
-		});
-		transition.ready.catch(() => {});
-	}
+		return () => {
+			zoomController?.destroy();
+			zoomController = undefined;
+		};
+	});
 
 	function selectTemplate(next: InvoiceTemplateId) {
 		if (next === template) return;
-		runPreviewTransition(() => {
-			template = next;
-		});
+		template = next;
 	}
 
 	function selectLanguage(next: InvoiceLanguage) {
 		if (next === language) return;
-		runPreviewTransition(() => {
-			language = next;
-		});
+		language = next;
+	}
+
+	async function openLightbox() {
+		if (!dialog || dialog.open) return;
+		dialog.showModal();
+		await tick();
+		zoomController?.reset();
+	}
+
+	function closeLightbox() {
+		if (dialog?.open) {
+			dialog.close();
+		}
+	}
+
+	function handleDialogClose() {
+		zoomController?.reset();
+	}
+
+	function handleZoomImageLoad() {
+		zoomController?.reset();
+	}
+
+	function zoomIn() {
+		zoomController?.zoomIn();
+	}
+
+	function zoomOut() {
+		zoomController?.zoomOut();
+	}
+
+	function resetZoom() {
+		zoomController?.reset();
 	}
 </script>
 
 <figure class="showcase">
-	<div class="showcase-frame" bind:this={showcase}>
+	<div class="showcase-frame">
 		<div class="controls">
 			<fieldset class="control-group">
 				<legend>Template</legend>
@@ -144,16 +142,144 @@
 		</div>
 
 		<div class="sheet-stage">
-			<InvoiceDocument {invoice} />
+			<button
+				type="button"
+				class="invoice-open"
+				onclick={openLightbox}
+				aria-label={`Open enlarged preview of the ${selectedPreview.templateName} template in ${selectedPreview.languageName}`}
+			>
+				<span class="invoice-stack">
+					{#each previews as preview (preview.key)}
+						{@const active = preview.template === template && preview.language === language}
+						<img
+							class="invoice-image"
+							class:active
+							src={preview.src}
+							alt=""
+							aria-hidden="true"
+							width={PREVIEW_WIDTH}
+							height={PREVIEW_HEIGHT}
+							loading="eager"
+							fetchpriority={preview.key === 'classic-en' ? 'high' : 'low'}
+							decoding="async"
+							draggable="false"
+						/>
+					{/each}
+				</span>
+				<span class="open-hint" aria-hidden="true">
+					<svg
+						viewBox="0 0 24 24"
+						width="16"
+						height="16"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+					>
+						<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+					</svg>
+				</span>
+			</button>
 		</div>
 	</div>
 
 	<figcaption>
 		<span class="live-dot" aria-hidden="true"></span>
-		<strong>Live preview</strong> — the real invoice templates. Labels and dates follow the language;
-		whatever you type stays exactly as entered.
+		<strong>Sample preview</strong> — rendered from the actual invoice HTML. Labels and dates follow the
+		selected language. Click the preview to enlarge and zoom.
 	</figcaption>
 </figure>
+
+<dialog
+	class="lightbox"
+	bind:this={dialog}
+	aria-labelledby="lightbox-title"
+	aria-describedby="lightbox-hint"
+	onclose={handleDialogClose}
+>
+	<div class="lightbox-shell">
+		<header class="lightbox-toolbar">
+			<h1 id="lightbox-title" class="lightbox-title">
+				<span class="lightbox-kicker">Invoice preview</span>
+				<span class="lightbox-meta">
+					{selectedPreview.templateName} · {selectedPreview.languageName}
+				</span>
+			</h1>
+
+			<div class="lightbox-actions" role="group" aria-label="Zoom controls">
+				<button
+					type="button"
+					class="lightbox-button"
+					onclick={zoomOut}
+					aria-label="Zoom out"
+					title="Zoom out"
+				>
+					&minus;
+				</button>
+				<button
+					type="button"
+					class="lightbox-button"
+					onclick={zoomIn}
+					aria-label="Zoom in"
+					title="Zoom in"
+				>
+					+
+				</button>
+				<button
+					type="button"
+					class="lightbox-button"
+					onclick={resetZoom}
+					aria-label="Reset zoom"
+					title="Reset zoom"
+				>
+					Reset
+				</button>
+			</div>
+
+			<button
+				type="button"
+				class="lightbox-button close-button"
+				onclick={closeLightbox}
+				aria-label="Close enlarged preview"
+				title="Close"
+			>
+				<svg
+					aria-hidden="true"
+					viewBox="0 0 24 24"
+					width="16"
+					height="16"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2.2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+				>
+					<path d="m6 6 12 12M18 6 6 18" />
+				</svg>
+				<span class="close-label">Close</span>
+			</button>
+		</header>
+
+		<p id="lightbox-hint" class="visually-hidden">
+			Use the zoom buttons, mouse wheel, pinch, or double-click or double-tap to zoom. Drag to pan
+			when zoomed in.
+		</p>
+
+		<div class="zoom-viewport" bind:this={zoomViewport}>
+			<img
+				class="zoom-image"
+				bind:this={zoomImage}
+				src={selectedPreview.src}
+				alt={selectedPreview.alt}
+				width={PREVIEW_WIDTH}
+				height={PREVIEW_HEIGHT}
+				draggable="false"
+				onload={handleZoomImageLoad}
+			/>
+		</div>
+	</div>
+</dialog>
 
 <style>
 	.showcase {
@@ -168,8 +294,8 @@
 		border-radius: 28px;
 		background: color-mix(in oklab, var(--app-surface) 82%, transparent);
 		box-shadow:
-			0 32px 74px rgb(20 33 61 / 16%),
-			inset 0 1px 0 rgb(255 255 255 / 75%);
+			var(--app-shadow-lg),
+			inset 0 1px 0 rgb(255 255 255 / 18%);
 		backdrop-filter: blur(18px);
 	}
 
@@ -277,7 +403,6 @@
 	}
 
 	.sheet-stage {
-		view-transition-name: invoice-showcase;
 		color-scheme: only light;
 		overflow: clip;
 		padding: clamp(14px, 2.8cqi, 26px);
@@ -287,11 +412,74 @@
 			linear-gradient(145deg, #172747 0%, var(--navy) 58%, #0d172b 100%);
 	}
 
-	.sheet-stage :global(.sheet) {
-		max-inline-size: 100%;
-		box-shadow:
-			0 24px 54px rgb(4 10 22 / 32%),
-			0 2px 0 rgb(20 33 61 / 6%);
+	.invoice-open {
+		position: relative;
+		display: block;
+		inline-size: 100%;
+		padding: 0;
+		border: 0;
+		border-radius: 8px;
+		background: none;
+		color: inherit;
+		font: inherit;
+		text-align: inherit;
+		cursor: zoom-in;
+	}
+
+	.invoice-open:focus-visible {
+		outline: 3px solid var(--app-focus);
+		outline-offset: 4px;
+	}
+
+	.invoice-stack {
+		position: relative;
+		display: block;
+		inline-size: 100%;
+		aspect-ratio: 860 / 1113;
+	}
+
+	.invoice-image {
+		position: absolute;
+		inset: 0;
+		display: block;
+		inline-size: 100%;
+		block-size: 100%;
+		border-radius: 8px;
+		object-fit: contain;
+		opacity: 0;
+		filter: drop-shadow(0 24px 28px rgb(4 10 22 / 34%));
+		pointer-events: none;
+		transition: opacity 0.18s ease;
+	}
+
+	.invoice-image.active {
+		opacity: 1;
+	}
+
+	.open-hint {
+		position: absolute;
+		inset-block-end: 12px;
+		inset-inline-end: 12px;
+		display: grid;
+		place-items: center;
+		inline-size: 34px;
+		block-size: 34px;
+		border: 1px solid rgb(255 255 255 / 24%);
+		border-radius: 10px;
+		background: rgb(11 18 32 / 64%);
+		color: #ffffff;
+		opacity: 0.82;
+		backdrop-filter: blur(8px);
+		pointer-events: none;
+		transition:
+			opacity 0.15s ease,
+			background-color 0.15s ease;
+	}
+
+	.invoice-open:hover .open-hint,
+	.invoice-open:focus-visible .open-hint {
+		background: rgb(11 18 32 / 80%);
+		opacity: 1;
 	}
 
 	figcaption {
@@ -322,6 +510,171 @@
 		box-shadow: 0 0 0 3px rgb(200 162 74 / 22%);
 	}
 
+	.visually-hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: -1px;
+		padding: 0;
+		overflow: hidden;
+		clip-path: inset(50%);
+		border: 0;
+		white-space: nowrap;
+	}
+
+	.lightbox {
+		position: fixed;
+		inset: 0;
+		inline-size: 100dvw;
+		block-size: 100dvh;
+		max-inline-size: none;
+		max-block-size: none;
+		margin: 0;
+		padding: 0;
+		overflow: hidden;
+		overscroll-behavior: contain;
+		border: 0;
+		background: transparent;
+		color: var(--app-text);
+	}
+
+	.lightbox[open] {
+		display: block;
+	}
+
+	.lightbox:modal {
+		overscroll-behavior: contain;
+	}
+
+	.lightbox::backdrop {
+		overflow: hidden;
+		overscroll-behavior: contain;
+		background: rgb(5 10 22 / 84%);
+		backdrop-filter: blur(6px);
+	}
+
+	.lightbox-shell {
+		display: flex;
+		flex-direction: column;
+		inline-size: 100%;
+		block-size: 100%;
+		min-block-size: 0;
+	}
+
+	.lightbox-toolbar {
+		position: relative;
+		z-index: 2;
+		flex: none;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto auto;
+		align-items: center;
+		gap: 10px 14px;
+		padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 12px
+			max(16px, env(safe-area-inset-left));
+		border-block-end: 1px solid var(--app-border);
+		background: color-mix(in oklab, var(--app-surface) 92%, transparent);
+		color: var(--app-text);
+		backdrop-filter: blur(18px);
+	}
+
+	.lightbox-title {
+		display: grid;
+		gap: 2px;
+		min-inline-size: 0;
+		margin: 0;
+	}
+
+	.lightbox-kicker {
+		color: var(--app-text);
+		font-family: var(--font-serif);
+		font-size: clamp(1rem, 2.5vw, 1.2rem);
+		font-weight: 700;
+		letter-spacing: -0.015em;
+		line-height: 1.15;
+	}
+
+	.lightbox-meta {
+		color: var(--app-muted-strong);
+		font-size: 10.5px;
+		font-weight: 700;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+	}
+
+	.lightbox-actions {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+	}
+
+	.lightbox-button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+		min-block-size: 40px;
+		min-inline-size: 40px;
+		padding: 0 12px;
+		border: 1px solid var(--app-border-strong);
+		border-radius: 10px;
+		background: var(--app-surface);
+		color: var(--app-text);
+		font: inherit;
+		font-size: 13px;
+		font-weight: 700;
+		line-height: 1;
+		cursor: pointer;
+		transition:
+			background-color 0.15s ease,
+			border-color 0.15s ease;
+	}
+
+	.lightbox-button:hover {
+		border-color: var(--app-border-hover);
+		background: var(--app-secondary-hover);
+	}
+
+	.lightbox-button:focus-visible {
+		outline: 3px solid var(--app-focus);
+		outline-offset: 2px;
+	}
+
+	.close-button svg {
+		flex: none;
+	}
+
+	.zoom-viewport {
+		position: relative;
+		display: flex;
+		flex: 1 1 auto;
+		align-items: center;
+		justify-content: center;
+		inline-size: 100%;
+		min-block-size: 0;
+		overflow: clip;
+		overscroll-behavior: contain;
+		touch-action: none;
+		user-select: none;
+		-webkit-user-select: none;
+		padding: clamp(14px, 3vw, 30px);
+		cursor: zoom-in;
+	}
+
+	.zoom-image {
+		flex: none;
+		display: block;
+		inline-size: auto;
+		block-size: auto;
+		max-inline-size: 100%;
+		max-block-size: 100%;
+		border-radius: 10px;
+		box-shadow: 0 24px 60px rgb(0 0 0 / 48%);
+		touch-action: none;
+		user-select: none;
+		-webkit-user-select: none;
+		will-change: transform;
+	}
+
 	@container showcase (inline-size < 570px) {
 		.controls {
 			grid-template-columns: minmax(0, 1fr);
@@ -333,26 +686,52 @@
 			min-block-size: 44px;
 			padding-inline: 13px;
 		}
+
+		.lightbox-button {
+			min-block-size: 44px;
+			min-inline-size: 44px;
+		}
 	}
 
-	@media (prefers-reduced-motion: no-preference) {
-		:global(::view-transition-group(invoice-showcase)) {
-			animation-duration: 320ms;
-			animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+	@media (max-width: 640px) {
+		.lightbox-toolbar {
+			grid-template-columns: minmax(0, 1fr) auto;
+			grid-template-areas:
+				'title close'
+				'actions actions';
+			gap: 8px 10px;
+			padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 10px
+				max(14px, env(safe-area-inset-left));
 		}
 
-		:global(::view-transition-old(invoice-showcase)),
-		:global(::view-transition-new(invoice-showcase)) {
-			animation-duration: 280ms;
-			animation-timing-function: ease-out;
+		.lightbox-title {
+			grid-area: title;
+		}
+
+		.close-button {
+			grid-area: close;
+		}
+
+		.lightbox-actions {
+			grid-area: actions;
+			justify-content: center;
+		}
+
+		.close-label {
+			display: none;
+		}
+
+		.zoom-viewport {
+			padding: 12px;
 		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		:global(::view-transition-group(*)),
-		:global(::view-transition-old(*)),
-		:global(::view-transition-new(*)) {
-			animation: none !important;
+		.invoice-image,
+		.open-hint,
+		.chip,
+		.lightbox-button {
+			transition: none;
 		}
 	}
 
