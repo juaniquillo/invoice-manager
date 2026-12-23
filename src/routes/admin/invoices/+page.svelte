@@ -6,6 +6,7 @@
 
 	type InvoiceRow = PageData['invoices'][number];
 
+	const invoicesBase = resolve('/admin/invoices');
 	const newInvoiceHref = resolve('/admin/invoices/new');
 	const statusFilters = [
 		{ value: 'all', label: 'All' },
@@ -14,11 +15,18 @@
 		{ value: 'voided', label: 'Voided' }
 	] as const;
 
-	function filterQuery(status: 'all' | 'draft' | 'issued' | 'voided'): '' | `?${string}` {
-		return status === 'all' ? '' : `?status=${status}`;
+	function filterQuery(
+		status: 'all' | 'draft' | 'issued' | 'voided',
+		includeSearch = true
+	): '' | `?${string}` {
+		const parts: string[] = [];
+		if (includeSearch && data.q) parts.push(`q=${encodeURIComponent(data.q)}`);
+		if (status !== 'all') parts.push(`status=${status}`);
+		return parts.length > 0 ? `?${parts.join('&')}` : '';
 	}
 
 	function listHeading(): string {
+		if (data.q) return 'Search results';
 		if (data.status === 'draft') return 'Draft invoices';
 		if (data.status === 'issued') return 'Issued invoices';
 		if (data.status === 'voided') return 'Voided invoices';
@@ -116,6 +124,34 @@
 
 	<section class="list-panel" aria-labelledby="invoice-list-title">
 		<div class="panel-toolbar">
+			<search class="search">
+				<form method="GET" action={invoicesBase}>
+					{#if data.status !== 'all'}
+						<input type="hidden" name="status" value={data.status} />
+					{/if}
+					<label class="visually-hidden" for="invoice-search">Search invoices</label>
+					<input
+						id="invoice-search"
+						class="search-input"
+						type="search"
+						name="q"
+						value={data.q}
+						placeholder="Number, client, company, or status label"
+						spellcheck="false"
+						enterkeyhint="search"
+					/>
+					<button type="submit" class="search-button">Search</button>
+					{#if data.q}
+						<a
+							class="clear-link"
+							href={resolve(`/admin/invoices${filterQuery(data.status, false)}`)}
+						>
+							Clear
+						</a>
+					{/if}
+				</form>
+			</search>
+
 			<nav class="status-tabs" aria-label="Filter invoices by status">
 				{#each statusFilters as filter (filter.value)}
 					<a
@@ -135,7 +171,16 @@
 
 		{#if data.invoices.length === 0}
 			<div class="empty-state">
-				{#if data.status === 'draft'}
+				{#if data.q}
+					<p class="empty-title">No invoices match “{data.q}”.</p>
+					<p>Try a different number, client, company, or status label.</p>
+					<a
+						class="secondary-link"
+						href={resolve(`/admin/invoices${filterQuery(data.status, false)}`)}
+					>
+						Clear search
+					</a>
+				{:else if data.status === 'draft'}
 					<p class="empty-title">No draft invoices yet.</p>
 					<p>Start a new invoice to prepare line items and totals before issuing it.</p>
 					<a class="secondary-link" href={newInvoiceHref}>New invoice</a>
@@ -273,10 +318,78 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
+		justify-content: space-between;
 		gap: 14px 18px;
 		padding: 18px 20px;
 		border-bottom: 1px solid var(--app-border);
 		background: var(--app-surface-soft);
+	}
+
+	.search {
+		flex: 1 1 340px;
+		min-width: 0;
+	}
+
+	.search form {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px;
+	}
+
+	.search-input {
+		flex: 1 1 220px;
+		min-width: 0;
+		min-height: 44px;
+		padding: 9px 13px;
+		border: 1px solid var(--app-border-strong);
+		border-radius: 10px;
+		background: var(--app-surface);
+		color: var(--app-ink);
+		font: inherit;
+		font-size: 1rem;
+		line-height: 1.4;
+	}
+
+	.search-input:hover {
+		border-color: var(--app-border-hover);
+	}
+
+	.search-input:focus {
+		border-color: var(--app-primary);
+	}
+
+	.search-button {
+		min-height: 44px;
+		padding: 9px 15px;
+		border: 1px solid var(--app-border-strong);
+		border-radius: 10px;
+		background: var(--app-surface);
+		color: var(--app-text);
+		font: inherit;
+		font-size: 13px;
+		font-weight: 700;
+		cursor: pointer;
+		transition:
+			background-color 0.15s ease,
+			border-color 0.15s ease;
+	}
+
+	.search-button:hover {
+		border-color: var(--app-primary);
+		background: var(--app-surface-soft);
+	}
+
+	.clear-link {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		padding: 4px 2px;
+		color: var(--app-link);
+		font-size: 12.5px;
+		font-weight: 600;
+		text-decoration: underline;
+		text-underline-offset: 3px;
 	}
 
 	.status-tabs {
@@ -514,6 +627,18 @@
 		text-underline-offset: 3px;
 	}
 
+	.visually-hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: -1px;
+		padding: 0;
+		overflow: hidden;
+		clip-path: inset(50%);
+		border: 0;
+		white-space: nowrap;
+	}
+
 	@media (max-width: 1100px) {
 		.invoice-row {
 			grid-template-columns: 40px minmax(0, 1fr) auto;
@@ -557,6 +682,10 @@
 	@media (max-width: 560px) {
 		.panel-toolbar {
 			padding: 16px;
+		}
+
+		.search {
+			flex-basis: 100%;
 		}
 
 		.status-tabs {

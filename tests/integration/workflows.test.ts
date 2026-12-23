@@ -640,6 +640,87 @@ test('draft preview: save before previewing, watermark, live details, and access
 	});
 });
 
+test('invoice list: search by number, client, company, and status label with filter-preserving links', async () => {
+	await withTestApp(async ({ baseUrl }) => {
+		const { cookie } = await login(baseUrl);
+
+		let response = await createDraft(baseUrl, cookie, {
+			title: 'Searchable draft',
+			taxLabel: 'Negotiating · 25%'
+		});
+		assert.equal(response.status, 303);
+
+		response = await httpRequest(baseUrl, '/admin/invoices', { cookie });
+		assert.equal(response.status, 200);
+		assert.match(response.text, /2 invoices/);
+		assert.match(response.text, /id="invoice-search"/);
+		assert.match(response.text, /placeholder="Number, client, company, or status label"/);
+
+		response = await httpRequest(baseUrl, '/admin/invoices?q=HDLC', { cookie });
+		assert.equal(response.status, 200);
+		assert.match(response.text, /Search results/);
+		assert.match(response.text, /1 invoice/);
+		assert.match(response.text, /HDLC-2026-001/);
+		assert.doesNotMatch(response.text, /Negotiating · 25%/);
+
+		response = await httpRequest(baseUrl, '/admin/invoices?q=negotiating', { cookie });
+		assert.equal(response.status, 200);
+		assert.match(response.text, /1 invoice/);
+		assert.match(response.text, /Negotiating · 25%/);
+		assert.doesNotMatch(response.text, /HDLC-2026-001/);
+
+		response = await httpRequest(baseUrl, '/admin/invoices?q=aimee', { cookie });
+		assert.equal(response.status, 200);
+		assert.match(response.text, /2 invoices/);
+
+		response = await httpRequest(baseUrl, '/admin/invoices?q=interactive%20shore', { cookie });
+		assert.equal(response.status, 200);
+		assert.match(response.text, /2 invoices/);
+
+		response = await httpRequest(baseUrl, '/admin/invoices?q=Deposit', { cookie });
+		assert.equal(response.status, 200);
+		assert.match(response.text, /1 invoice/);
+		assert.match(response.text, /HDLC-2026-001/);
+		assert.doesNotMatch(response.text, /Negotiating · 25%/);
+
+		response = await httpRequest(baseUrl, '/admin/invoices?status=draft&q=shore', { cookie });
+		assert.equal(response.status, 200);
+		assert.match(response.text, /Search results/);
+		assert.match(response.text, /1 invoice/);
+		assert.match(response.text, /Negotiating · 25%/);
+		assert.doesNotMatch(response.text, /HDLC-2026-001/);
+		assert.match(
+			response.text,
+			/<input[^>]*name="status"[^>]*value="draft"|<input[^>]*value="draft"[^>]*name="status"/
+		);
+		assert.match(response.text, /href="[^"]*(?:q=shore[^"]*status=draft|status=draft[^"]*q=shore)/);
+
+		const clearHref = response.text.match(/<a class="clear-link[^"]*"[^>]*href="([^"]*)"/)?.[1];
+		assert.ok(clearHref, 'Expected a toolbar clear link.');
+		const clearUrl = new URL(clearHref, `${baseUrl}/admin/invoices?status=draft&q=shore`);
+		assert.equal(clearUrl.pathname, '/admin/invoices');
+		assert.equal(clearUrl.search, '?status=draft');
+
+		response = await httpRequest(baseUrl, '/admin/invoices?status=draft&q=zzzz', { cookie });
+		assert.equal(response.status, 200);
+		assert.match(response.text, /No invoices match “zzzz”\./);
+		assert.match(response.text, /0 invoices/);
+		assert.match(response.text, /Clear search/);
+
+		const emptyClearHref = response.text.match(
+			/<a class="secondary-link[^"]*"[^>]*href="([^"]*)"[^>]*>\s*Clear search\s*<\/a>/
+		)?.[1];
+		assert.ok(emptyClearHref, 'Expected a clear search link in the empty state.');
+		const emptyClearUrl = new URL(emptyClearHref, `${baseUrl}/admin/invoices?status=draft&q=zzzz`);
+		assert.equal(emptyClearUrl.pathname, '/admin/invoices');
+		assert.equal(emptyClearUrl.search, '?status=draft');
+
+		response = await httpRequest(baseUrl, '/admin/invoices?status=voided', { cookie });
+		assert.equal(response.status, 200);
+		assert.match(response.text, /No voided invoices\./);
+	});
+});
+
 test('issuing: profile gate, snapshot freezing, preview, and lock enforcement', async () => {
 	await withTestApp(async ({ baseUrl, databasePath }) => {
 		const { cookie } = await login(baseUrl);

@@ -1,4 +1,4 @@
-import { and, desc, eq, isNotNull, isNull } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, isNull, like, or, type SQL } from 'drizzle-orm';
 import { formatIsoDate, formatMoney } from '../../../lib/invoices';
 import { db } from '../../../lib/server/db/index';
 import { clients, invoices } from '../../../lib/server/db/schema';
@@ -17,15 +17,29 @@ function parseStatus(value: string | null): InvoiceStatusFilter {
 
 export const load: PageServerLoad = ({ url }) => {
 	const status = parseStatus(url.searchParams.get('status'));
+	const q = (url.searchParams.get('q') ?? '').trim().slice(0, 100);
 
-	const filter =
-		status === 'draft'
-			? eq(invoices.status, 'draft')
-			: status === 'issued'
-				? and(eq(invoices.status, 'issued'), isNull(invoices.voidedAt))
-				: status === 'voided'
-					? and(eq(invoices.status, 'issued'), isNotNull(invoices.voidedAt))
-					: undefined;
+	const conditions: SQL[] = [];
+	if (status === 'draft') {
+		conditions.push(eq(invoices.status, 'draft'));
+	} else if (status === 'issued') {
+		conditions.push(eq(invoices.status, 'issued'), isNull(invoices.voidedAt));
+	} else if (status === 'voided') {
+		conditions.push(eq(invoices.status, 'issued'), isNotNull(invoices.voidedAt));
+	}
+
+	if (q) {
+		const pattern = `%${q}%`;
+		const search = or(
+			like(invoices.number, pattern),
+			like(invoices.statusLabel, pattern),
+			like(clients.name, pattern),
+			like(clients.company, pattern)
+		);
+		if (search) {
+			conditions.push(search);
+		}
+	}
 
 	const rows = db
 		.select({
@@ -42,7 +56,7 @@ export const load: PageServerLoad = ({ url }) => {
 		})
 		.from(invoices)
 		.innerJoin(clients, eq(invoices.clientId, clients.id))
-		.where(filter)
+		.where(conditions.length > 0 ? and(...conditions) : undefined)
 		.orderBy(desc(invoices.updatedAt), desc(invoices.id))
 		.all();
 
@@ -64,6 +78,7 @@ export const load: PageServerLoad = ({ url }) => {
 			clientName: row.clientName,
 			clientCompany: row.clientCompany
 		})),
+		q,
 		status,
 		notice
 	};
