@@ -33,7 +33,9 @@ Then open <http://localhost:5173/login> and sign in. Routes starting with `/admi
 
 ### Home page
 
-The root route `/` is a public landing page built around a live preview of the actual invoice document components. Visitors can switch between the five templates and English/Spanish labels, read through the feature and workflow highlights, and use **Open workspace** (which leads to `/admin`, or `/login` when signed out).
+The root route `/` is a public landing page built around a preview slider of the five invoice templates. The slider displays pre-rendered WebP images generated from the actual invoice HTML for English and Spanish, using fictional John Doe / Jane Doe sample data. Because the images share a fixed 860×1113 Letter-like canvas, the preview keeps the same proportions on desktop, mobile, and print. Regenerate them after changing invoice template styles or the sample content with `npm run showcase:images` (uses the installed Chrome or Edge via `playwright-core`; override with `SHOWCASE_BROWSER_PATH` if needed).
+
+Clicking or tapping the preview opens a native modal lightbox using the current template and language image. Inside it, zoom with the mouse wheel or pinch, double-click/double-tap/native buttons, drag to pan when zoomed, or reset from the toolbar. Escape or the Close button dismisses it and returns focus to the preview.
 
 ### Appearance and theme
 
@@ -100,6 +102,7 @@ Drafts stay unnumbered and editable until they are issued. They can be saved and
 | `npm run db:setup`         | Runs `db:migrate` followed by `db:seed`.                                    |
 | `npm run db:backup`        | Creates a verified, WAL-safe SQLite backup.                                 |
 | `npm run db:restore`       | Restores a backup after validation and a safety backup.                     |
+| `npm run showcase:images`  | Rebuilds and regenerates the landing-page template preview images.          |
 | `npm run admin:create`     | Creates the single administrator account (email + password).                |
 
 ## Local tests
@@ -131,18 +134,19 @@ All integration tests use temporary databases, random ports, and cleaned-up temp
 Run through these before relying on a new build:
 
 1. `npm run verify` passes.
-2. `npm run dev` → open `/` without signing in → switch templates and languages in the live preview → confirm labels/dates translate while typed sample text stays unchanged → toggle light/dark theme from the header and confirm invoices stay on light paper → Open workspace → sign in → Settings → Clients → create, search, edit, archive, and restore a client.
-3. Settings → choose a default template from the preview cards → save.
-4. Settings → choose Spanish as the default invoice language → save → New invoice → confirm the draft starts in Spanish and its language card matches the default.
-5. New invoice → select a client → switch templates and languages → add two line items with decimals → add IVU → use **Save & preview** → verify the saved values, **DRAFT** or **BORRADOR** watermark, live business/client details, and **Edit draft** link → return to the editor.
-6. In a saved draft editor, change values and use **Save & preview** again; verify the preview shows the saved changes and that invalid fields block previewing. Check **Download draft PDF** keeps the draft watermark.
-7. Issue the draft → confirm the warning panel and Cancel first → confirm issuing → verify its number, template, language, frozen details, and lock → Download PDF and confirm the page layout.
-8. Check all five templates in the issued preview in English and Spanish and confirm each PDF prints on one page for a short invoice.
-9. Repeat the draft editor and draft/issued previews on a narrow/mobile viewport; confirm there is no horizontal page overflow.
-10. On a trusted network: `npm run build && npm run start:lan` → open the printed URL on your phone → log in and open an issued invoice.
-11. On a temporary/copy database, void an issued test invoice with a reason → confirm the **VOID** or **ANULADA** watermark in preview and PDF → create a replacement draft → verify the original remains voided, the replacement keeps the language, and the replacement gets the next number.
-12. Backup drill: `npm run db:backup` → confirm the `.sqlite` file exists → test restore only against a temporary or copied database.
-13. Confirm an issued invoice refuses edit, save, re-issue, and delete.
+2. `npm run dev` → open `/` without signing in → switch templates and languages in the sample preview → confirm images use fictional John Doe data, labels/dates translate, and the preview keeps fixed proportions on mobile → click/tap the preview to open the lightbox → test wheel/pinch, double-click/double-tap zoom, drag pan, zoom buttons, reset, Close, and Escape → toggle light/dark theme from the header and confirm previews stay on light paper → Open workspace → sign in → Settings → Clients → create, search, edit, archive, and restore a client.
+3. After changing invoice template styles, run `npm run showcase:images` and confirm the updated images render correctly in light/dark mode.
+4. Settings → choose a default template from the preview cards → save.
+5. Settings → choose Spanish as the default invoice language → save → New invoice → confirm the draft starts in Spanish and its language card matches the default.
+6. New invoice → select a client → switch templates and languages → add two line items with decimals → add IVU → use **Save & preview** → verify the saved values, **DRAFT** or **BORRADOR** watermark, live business/client details, and **Edit draft** link → return to the editor.
+7. In a saved draft editor, change values and use **Save & preview** again; verify the preview shows the saved changes and that invalid fields block previewing. Check **Download draft PDF** keeps the draft watermark.
+8. Issue the draft → confirm the warning panel and Cancel first → confirm issuing → verify its number, template, language, frozen details, and lock → Download PDF and confirm the page layout.
+9. Check all five templates in the issued preview in English and Spanish and confirm each PDF prints on one page for a short invoice.
+10. Repeat the draft editor and draft/issued previews on a narrow/mobile viewport; confirm there is no horizontal page overflow.
+11. On a trusted network: `npm run build && npm run start:lan` → open the printed URL on your phone → log in and open an issued invoice.
+12. On a temporary/copy database, void an issued test invoice with a reason → confirm the **VOID** or **ANULADA** watermark in preview and PDF → create a replacement draft → verify the original remains voided, the replacement keeps the language, and the replacement gets the next number.
+13. Backup drill: `npm run db:backup` → confirm the `.sqlite` file exists → test restore only against a temporary or copied database.
+14. Confirm an issued invoice refuses edit, save, re-issue, and delete.
 
 ## Local production and phone access
 
@@ -245,6 +249,7 @@ Copyright (c) 2026 Juaniquillo.
 - `src/routes/admin/+layout.server.ts` and `+layout.svelte` — protected admin shell, sidebar navigation, and sign-out form.
 - `src/routes/admin/+page.server.ts` and `+page.svelte` — overview with live counts, links, and business profile status.
 - `src/routes/admin/invoices/` — invoice list with status filters, new draft route, draft edit/issue/delete route, read-only draft preview route, and the read-only issued invoice preview/download route.
+- `src/routes/showcase/` — capture-only invoice preview route used by the headless image generator; returns 404 unless `SHOWCASE_CAPTURE=1`.
 - `src/routes/admin/clients/` — client list/search, new client, and edit/archive/restore routes.
 - `src/routes/admin/settings/` — business settings form, validation, and upsert action.
 - `src/hooks.server.ts` — route protection and loading the session into `event.locals`.
@@ -260,7 +265,9 @@ Copyright (c) 2026 Juaniquillo.
 - `src/lib/components/TemplatePreview.svelte` — lightweight CSS schematic previews for the five template designs.
 - `src/lib/components/LanguagePicker.svelte` — accessible radio-card picker for English and Spanish invoice labels and dates.
 - `src/lib/components/ThemeToggle.svelte` — accessible two-state sun/moon switch that overrides or restores the system color scheme.
-- `src/lib/components/ShowcaseInvoice.svelte` — landing-page live preview that switches templates and document language using element-scoped view transitions with a reduced-motion fallback.
+- `src/lib/components/ShowcaseInvoice.svelte` — landing-page image slider with template/language controls, fixed-aspect preview images, and the native zoomable lightbox.
+- `src/lib/zoomable.ts` — pointer-anchored zoom/pan controller for the lightbox image: wheel zoom, pinch zoom, double-click/double-tap toggle, drag panning, and toolbar controls.
+- `src/lib/showcase-invoice.ts` — fictional John Doe / Jane Doe sample invoice data used only to generate landing preview images.
 - `src/lib/components/InvoiceDocument.svelte` — chooses the invoice template from the saved template ID, with Classic as the safe fallback.
 - `src/lib/components/InvoicePreview.svelte` — shared document preview wrapper with the **VOID**/**DRAFT** watermark overlay used by draft and issued previews.
 - `src/lib/components/ClassicInvoice.svelte` — navy/gold Classic layout with serif headline, pill status, and balanced two-column summary.
@@ -276,7 +283,8 @@ Copyright (c) 2026 Juaniquillo.
 - `src/lib/server/settings.ts` — reads, saves, and checks the singleton business settings row, default invoice template, and default invoice language.
 - `src/lib/server/db/` — database schema, connection, and client.
 - `drizzle/` — versioned SQL migrations. `0003_due_date_label_default.sql` updates the English due-date default while backing up and restoring `invoice_items` around SQLite’s table rebuild. `0004_invoice_voiding.sql` adds `voided_at` and `void_reason` to `invoices` without rebuilding the table. `0005_invoice_language.sql` adds `language` to `invoices` and `default_invoice_language` to `settings`, both defaulting to `en`.
-- `scripts/` — command-line tasks: `seed.ts`, `create-admin.ts`, `backup.ts`, `restore.ts`, `backup-utils.ts`, and `start-server.mjs`.
+- `scripts/` — command-line tasks: `seed.ts`, `create-admin.ts`, `backup.ts`, `restore.ts`, `backup-utils.ts`, `generate-showcase-images.ts`, and `start-server.mjs`.
+- `static/showcase/` — generated 2× WebP previews for each template and document language (`860×1113` CSS aspect ratio).
 - `tests/` — unit and integration tests using Node’s built-in test runner via `tsx`.
 - `data/` — local data ignored by Git, including `data/backups/`.
 - `reference/HDLC-2026-001.html` — original Spanish invoice kept untouched as a visual and print reference.

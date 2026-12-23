@@ -50,7 +50,8 @@ test('local production server: login, logout, and invalid-session cookie cleanup
 
 		let response = await httpRequest(baseUrl, '/');
 		assert.equal(response.status, 200);
-		assert.equal((response.text.match(/<h1\b/g) ?? []).length, 1);
+		assert.equal((response.text.match(/<h1\b/g) ?? []).length, 2);
+		assert.match(response.text, /<h1[^>]*id="lightbox-title"/);
 		assert.match(response.text, /Invoices,[\s\S]*?without the back office\./);
 		assert.match(response.text, /Everything from first draft to final record\./);
 		assert.match(response.text, /Draft, check, issue\. Nothing slips through\./);
@@ -58,11 +59,34 @@ test('local production server: login, logout, and invalid-session cookie cleanup
 		assert.match(response.text, /href="[^"]*admin"/);
 		assert.equal((response.text.match(/name="showcase-template"/g) ?? []).length, 5);
 		assert.equal((response.text.match(/name="showcase-language"/g) ?? []).length, 2);
-		assert.match(response.text, /Live preview/);
+		assert.match(response.text, /Sample preview/);
+		assert.match(response.text, /\/showcase\/classic-en\.webp/);
+		assert.match(response.text, /\/showcase\/ledger-es\.webp/);
+		assert.match(response.text, /width="860"/);
+		assert.match(response.text, /height="1113"/);
+		assert.doesNotMatch(response.text, /data-template=/);
+		assert.match(response.text, /class="invoice-open/);
+		assert.match(response.text, /Open enlarged preview of the Classic template in English/);
+		assert.match(response.text, /class="lightbox/);
+		assert.match(response.text, /aria-labelledby="lightbox-title"/);
+		assert.match(response.text, /aria-describedby="lightbox-hint"/);
+		assert.doesNotMatch(response.text, /role="dialog"/);
+		assert.doesNotMatch(response.text, /aria-modal/);
+		for (const control of ['Zoom in', 'Zoom out', 'Reset zoom', 'Close enlarged preview']) {
+			assert.match(response.text, new RegExp(`aria-label="${control}"`));
+		}
 		assert.match(response.text, /<meta name="color-scheme" content="light dark"/);
 		assert.match(response.text, /class="theme-toggle/);
 		assert.match(response.text, /Switch to dark theme/);
 		assert.match(response.text, /Switch to light theme/);
+
+		const imageResponse = await fetch(`${baseUrl}/showcase/classic-en.webp`);
+		assert.equal(imageResponse.status, 200);
+		assert.match(imageResponse.headers.get('content-type') ?? '', /image\/webp/);
+		assert.ok((await imageResponse.arrayBuffer()).byteLength > 1000);
+
+		response = await httpRequest(baseUrl, '/showcase/classic/en');
+		assert.equal(response.status, 404);
 
 		response = await httpRequest(baseUrl, '/login');
 		assert.equal(response.status, 200);
