@@ -1,6 +1,6 @@
 # Backups and restore
 
-[Back to README](../README.md)
+[Docs index](README.md) · [Project README](../README.md)
 
 Backups use SQLite’s online backup API, so WAL-mode writes are captured safely, and each snapshot is checked with `PRAGMA integrity_check`. Every snapshot also gets a SHA-256 checksum sidecar (`<name>.sqlite.sha256`) and is stored in each configured driver. The default local driver writes `invoices-YYYYMMDD-HHMMSS.sqlite` beside the database in `data/backups/`.
 

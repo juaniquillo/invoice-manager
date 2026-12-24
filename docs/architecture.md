@@ -1,6 +1,6 @@
 # Architecture
 
-[Back to README](../README.md)
+[Docs index](README.md) · [Project README](../README.md)
 
 ## Database
 

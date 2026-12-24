@@ -40,6 +40,8 @@ Open <http://localhost:5173> in your browser.
 
 ## Documentation
 
+Browse the [documentation index](docs/README.md):
+
 - [Using Invoice Manager](docs/guide.md) — admin area, invoice workflow, templates, languages, theme, and landing page.
 - [Backups and restore](docs/backups.md) — drivers, configuration, retention, restore, and moving to another computer.
 - [Development](docs/development.md) — full scripts table, tests, CI, smoke checklist, and local/LAN production.

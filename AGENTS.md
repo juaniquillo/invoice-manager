@@ -73,7 +73,7 @@ Run `npm run showcase:images` after changing invoice template styles or the show
 - `src/lib/server/` — auth, sessions, clients, invoices, issuing, voiding, settings, invoice documents, and database setup/schema.
 - `src/lib/` — shared invoice types/math, client types, theme, zoom controller, and showcase sample data.
 - `scripts/` — CLI tasks. Backup orchestration and drivers live in `scripts/backup/`; SQLite snapshot/checksum helpers are in `scripts/backup-utils.ts`.
-- `docs/` — user and contributor documentation: `guide.md`, `backups.md`, `development.md`, and `architecture.md`.
+- `docs/` — documentation index (`README.md`) and guides: `guide.md`, `backups.md`, `development.md`, and `architecture.md`.
 - `drizzle/` — versioned SQL migrations.
 - `tests/unit/` and `tests/integration/` — Node test runner suites via `tsx`.
 - `static/showcase/` — generated landing and zoom preview images.
