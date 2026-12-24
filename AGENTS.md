@@ -2,7 +2,7 @@
 
 Invoice Manager is a local-first web application for managing clients and invoices. It is built with SvelteKit, Svelte 5, TypeScript, SQLite (Drizzle ORM), and the Node adapter. It has a single administrator account and keeps all data in a local SQLite file.
 
-This file records repository conventions for coding agents. Feature documentation lives in `README.md`.
+This file records repository conventions for coding agents. Feature documentation lives in `docs/`; `README.md` is the quick-start entry point.
 
 ## Commands
 
@@ -57,7 +57,7 @@ Run `npm run showcase:images` after changing invoice template styles or the show
 - Backups contain the admin account, settings, clients, and invoices. Treat backup files as sensitive. Backups are not encrypted.
 - The backup system supports local and S3/R2-compatible drivers configured through environment variables (`BACKUP_*`, `S3_*`). Preserve local-only default behavior, checksum verification, upload readback verification, and retention rules. Retention must never remove `pre-restore-*` safety backups.
 - Backup and restore CLI scripts load project-root `.env` when present; existing environment variables take precedence. `.env` is ignored by Git.
-- Add new environment variables to `.env.example` and document them in `README.md`.
+- Add new environment variables to `.env.example` and document them in the relevant `docs/` page (`docs/backups.md` for backup settings).
 
 ### Landing showcase
 
@@ -73,12 +73,13 @@ Run `npm run showcase:images` after changing invoice template styles or the show
 - `src/lib/server/` — auth, sessions, clients, invoices, issuing, voiding, settings, invoice documents, and database setup/schema.
 - `src/lib/` — shared invoice types/math, client types, theme, zoom controller, and showcase sample data.
 - `scripts/` — CLI tasks. Backup orchestration and drivers live in `scripts/backup/`; SQLite snapshot/checksum helpers are in `scripts/backup-utils.ts`.
+- `docs/` — user and contributor documentation: `guide.md`, `backups.md`, `development.md`, and `architecture.md`.
 - `drizzle/` — versioned SQL migrations.
 - `tests/unit/` and `tests/integration/` — Node test runner suites via `tsx`.
 - `static/showcase/` — generated landing and zoom preview images.
 - `data/` — local ignored data, including the SQLite database and local backups.
 
-See `README.md` for detailed routes, data rules, and feature documentation.
+See `docs/` for detailed routes, data rules, and feature documentation.
 
 ## Code style
 
@@ -87,7 +88,7 @@ See `README.md` for detailed routes, data rules, and feature documentation.
 - Svelte components use Svelte 5 runes (`$props`, `$state`, `$derived`, snippets). Do not introduce legacy `export let` or `$:` patterns.
 - Reuse existing helpers and server modules rather than duplicating invoice math, validation, or types.
 - Add or update unit/integration tests for behavior changes.
-- Update `README.md` when behavior, commands, routes, environment variables, or smoke-test steps change.
+- Update `README.md` or the relevant `docs/` page when behavior, commands, routes, environment variables, or smoke-test steps change.
 
 ## Git and releases
 
