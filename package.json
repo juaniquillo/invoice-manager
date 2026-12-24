@@ -1,6 +1,6 @@
 {
 	"name": "invoice-manager",
-	"version": "0.2.0",
+	"version": "0.4.0",
 	"private": true,
 	"license": "MIT",
 	"type": "module",
@@ -23,12 +23,13 @@
 		"db:seed": "tsx scripts/seed.ts",
 		"db:setup": "npm run db:migrate && npm run db:seed",
 		"db:backup": "tsx scripts/backup.ts",
+		"db:backups": "tsx scripts/backups.ts",
 		"db:restore": "tsx scripts/restore.ts",
 		"showcase:images": "npm run build && tsx scripts/generate-showcase-images.ts && npm run build",
 		"admin:create": "tsx scripts/create-admin.ts",
 		"prepare": "svelte-kit sync || echo ''",
-		"test": "tsx --test tests/unit/invoices.test.ts tests/unit/backup-utils.test.ts",
-		"test:integration": "npm run build && tsx --test tests/integration/workflows.test.ts tests/integration/auth-server.test.ts tests/integration/backup-restore.test.ts",
+		"test": "tsx --test tests/unit/invoices.test.ts tests/unit/backup-utils.test.ts tests/unit/backup-system.test.ts",
+		"test:integration": "npm run build && tsx --test tests/integration/workflows.test.ts tests/integration/auth-server.test.ts tests/integration/backup-restore.test.ts tests/integration/backup-drivers.test.ts",
 		"verify": "npm run check && npm run test && npm run test:integration",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
@@ -59,6 +60,7 @@
 	},
 	"dependencies": {
 		"argon2": "^0.45.3",
+		"aws4fetch": "^1.0.20",
 		"better-sqlite3": "^13.2.0",
 		"drizzle-orm": "^0.45.4"
 	}

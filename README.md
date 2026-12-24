@@ -102,8 +102,9 @@ Drafts stay unnumbered and editable until they are issued. They can be saved and
 | `npm run db:migrate`       | Applies pending migrations to the database.                                  |
 | `npm run db:seed`          | Loads the sample data if it is not already present.                          |
 | `npm run db:setup`         | Runs `db:migrate` followed by `db:seed`.                                     |
-| `npm run db:backup`        | Creates a verified, WAL-safe SQLite backup.                                  |
-| `npm run db:restore`       | Restores a backup after validation and a safety backup.                      |
+| `npm run db:backup`        | Creates verified backups for the configured drivers (local, S3/R2).          |
+| `npm run db:backups`       | Lists backups for the configured drivers with ready-to-use restore refs.     |
+| `npm run db:restore`       | Restores a local or S3 backup after validation and a safety backup.          |
 | `npm run showcase:images`  | Rebuilds and regenerates the 2× landing and 4× zoom template preview images. |
 | `npm run admin:create`     | Creates the single administrator account (email + password).                 |
 
@@ -121,11 +122,13 @@ Test coverage lives in:
 
 - `tests/unit/invoices.test.ts` — quantities, prices, tax, rounding, dates in English and Spanish, numbering, templates, languages, and document labels.
 - `tests/unit/backup-utils.test.ts` — backup filenames, directories, WAL-safe copies, and sidecar cleanup.
+- `tests/unit/backup-system.test.ts` — backup driver configuration, S3/R2 defaults, checksum sidecars, backup name ordering, and retention selection.
 - `tests/integration/workflows.test.ts` — client management, draft editor validation/calculations/templates, save-and-preview validation/watermark/live-details/access rules, issuing confirmation and profile gate, numbering, snapshots, concurrency, lock enforcement, voiding, replacement drafts, the VOID watermark, list filters, dashboard counts, and English/Spanish invoice translation including language locking and replacement-draft copy.
 - `tests/integration/auth-server.test.ts` — public landing page render and preview controls, local production login/logout, HTTP vs HTTPS cookie flags, launcher validation, and LAN mode.
 - `tests/integration/backup-restore.test.ts` — backup/restore roundtrip, safety backups, WAL/SHM cleanup, confirmation prompt, and invalid-backup rejection.
+- `tests/integration/backup-drivers.test.ts` — local checksums and retention, legacy sidecar-less restore, fake S3 upload verification/listing/restore, tamper rejection, and missing-config errors.
 
-All integration tests use temporary databases, random ports, and cleaned-up temporary folders; the real `data/invoices.sqlite` is never modified.
+All integration tests use temporary databases, random ports, cleaned-up temporary folders, and an in-process fake S3 server; the real `data/invoices.sqlite` is never modified.
 
 ### Continuous integration
 
@@ -147,7 +150,7 @@ Run through these before relying on a new build:
 10. Repeat the draft editor and draft/issued previews on a narrow/mobile viewport; confirm there is no horizontal page overflow.
 11. On a trusted network: `npm run build && npm run start:lan` → open the printed URL on your phone → log in and open an issued invoice.
 12. On a temporary/copy database, void an issued test invoice with a reason → confirm the **VOID** or **ANULADA** watermark in preview and PDF → create a replacement draft → verify the original remains voided, the replacement keeps the language, and the replacement gets the next number.
-13. Backup drill: `npm run db:backup` → confirm the `.sqlite` file exists → test restore only against a temporary or copied database.
+13. Backup drill: `npm run db:backups` and `npm run db:backup` → confirm the `.sqlite` and `.sha256` files exist → optionally configure `BACKUP_DRIVERS=local,s3` against a test bucket, confirm upload verification, then restore both local and remote backups only against a temporary or copied database.
 14. Confirm an issued invoice refuses edit, save, re-issue, and delete.
 
 ## Local production and phone access
@@ -188,26 +191,80 @@ Flags take precedence over `HOST`, `PORT`, and `ORIGIN` environment variables. T
 
 ## Backups and restore
 
+Backups use SQLite’s online backup API, so WAL-mode writes are captured safely, and each snapshot is checked with `PRAGMA integrity_check`. Every snapshot also gets a SHA-256 checksum sidecar (`<name>.sqlite.sha256`) and is stored in each configured driver. The default local driver writes `invoices-YYYYMMDD-HHMMSS.sqlite` beside the database in `data/backups/`.
+
 Create a backup at any time (the server can stay running):
 
 ```sh
 npm run db:backup
 ```
 
-Backups use SQLite’s online backup API, so WAL-mode writes are captured safely, and each copy is checked with `PRAGMA integrity_check`. By default they are written beside the database in `data/backups/invoices-YYYYMMDD-HHMMSS.sqlite`; set `BACKUP_DIR` to use another folder. Backups are ignored by Git because `/data/*` is ignored.
-
-Restore a backup:
+List available backups and the exact refs accepted by restore:
 
 ```sh
+npm run db:backups
+```
+
+### Backup drivers and configuration
+
+Copy `.env.example` to `.env` to configure the drivers. The backup CLI scripts load `.env` from the project root when present; variables already set in your shell or scheduler take precedence. `.env` is ignored by Git, and credentials stay in the environment—never in SQLite or the browser.
+
+```sh
+# Local only (default)
+BACKUP_DRIVERS=local
+BACKUP_KEEP=30
+
+# Local copy plus Cloudflare R2 / S3-compatible offsite copy
+BACKUP_DRIVERS=local,s3
+BACKUP_KEEP=30
+S3_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
+S3_REGION=auto
+S3_BUCKET=invoice-manager-backups
+S3_ACCESS_KEY_ID=...
+S3_SECRET_ACCESS_KEY=...
+S3_PREFIX=invoice-manager/
+```
+
+| Variable                                                | Purpose                                                                                      |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `BACKUP_DRIVERS`                                        | Comma-separated targets: `local`, `s3`. Defaults to `local`.                                 |
+| `BACKUP_DIR`                                            | Local destination; defaults to `data/backups` beside the database.                           |
+| `BACKUP_KEEP`                                           | Number of recent `invoices-*` backups kept per driver; `0` keeps all. Defaults to `30`.      |
+| `S3_ENDPOINT`                                           | Custom S3 API endpoint such as R2 or MinIO. Omit for AWS S3 virtual-hosted endpoints.        |
+| `S3_REGION`                                             | `auto` for R2 (default when `S3_ENDPOINT` is set); required for AWS when no endpoint is set. |
+| `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Required when `s3` is enabled.                                                               |
+| `S3_SESSION_TOKEN`                                      | Optional temporary-credential token.                                                         |
+| `S3_PREFIX`                                             | Key prefix inside the bucket; defaults to `invoice-manager/`.                                |
+| `S3_FORCE_PATH_STYLE`                                   | Defaults to `true` when `S3_ENDPOINT` is set, `false` otherwise.                             |
+
+The bucket must already exist. Use an API token or IAM user limited to object list/read/write/delete on the chosen bucket and prefix. R2 API tokens need object read and write access. Use HTTPS endpoints.
+
+On each run:
+
+- One snapshot is created and stored to every configured driver. A failure in one driver is reported and makes the command exit non-zero without hiding successful backups from other drivers.
+- The local driver re-reads the written file and verifies its size and SHA-256.
+- The S3 driver uploads both `<name>.sqlite` and `<name>.sqlite.sha256`, checks the remote size with `HEAD`, then downloads and re-hashes the objects. Failed upload verification removes the unverified remote objects.
+- After a verified store, each driver prunes old `invoices-*` backups beyond `BACKUP_KEEP`. `pre-restore-*` safety backups are never pruned automatically. Prune failures are reported as warnings while the successful backup remains valid.
+
+### Restore
+
+```sh
+npm run db:restore -- local:invoices-20261221-153045.sqlite
+npm run db:restore -- s3:invoice-manager/invoices-20261221-153045.sqlite
 npm run db:restore -- data/backups/invoices-20261221-153045.sqlite
 ```
 
+Use the refs printed by `npm run db:backups`. A remote backup is downloaded to a temporary folder and removed afterward.
+
 - **Stop the server first** before restoring.
+- SHA-256 is verified before the SQLite checks. Local backups from older versions without a `.sha256` sidecar remain restorable; all S3 backups require the checksum sidecar.
 - The script validates the backup file with `integrity_check`, `foreign_key_check`, and required-table checks.
 - It asks for confirmation; add `--yes` for non-interactive use.
-- Before replacing the current database, it creates a `pre-restore-YYYYMMDD-HHMMSS.sqlite` safety backup.
+- Before replacing the current database, it creates a `pre-restore-YYYYMMDD-HHMMSS.sqlite` safety backup (with its own checksum sidecar).
 - After copying the backup into place, it removes stale `-wal` / `-shm` files and verifies the restored database.
-- Backups are not encrypted. Protect the `data` folder and any copies you move elsewhere.
+- Backups are not encrypted. Protect local backup folders and buckets, and restrict access to environment variables containing credentials.
+
+Automatic scheduling is not built in. Run `npm run db:backup` from Windows Task Scheduler, cron, or another scheduler if you want regular backups; set the environment variables in that scheduler’s environment or in the project `.env`.
 
 ## Database
 
@@ -285,7 +342,7 @@ Copyright (c) 2026 Juaniquillo.
 - `src/lib/server/settings.ts` — reads, saves, and checks the singleton business settings row, default invoice template, and default invoice language.
 - `src/lib/server/db/` — database schema, connection, and client.
 - `drizzle/` — versioned SQL migrations. `0003_due_date_label_default.sql` updates the English due-date default while backing up and restoring `invoice_items` around SQLite’s table rebuild. `0004_invoice_voiding.sql` adds `voided_at` and `void_reason` to `invoices` without rebuilding the table. `0005_invoice_language.sql` adds `language` to `invoices` and `default_invoice_language` to `settings`, both defaulting to `en`.
-- `scripts/` — command-line tasks: `seed.ts`, `create-admin.ts`, `backup.ts`, `restore.ts`, `backup-utils.ts`, `generate-showcase-images.ts`, and `start-server.mjs`.
+- `scripts/` — command-line tasks: `seed.ts`, `create-admin.ts`, `backup.ts`, `backups.ts`, `restore.ts`, `backup-utils.ts`, `backup/` (driver configuration, local/S3 drivers, and backup orchestration), `load-env.ts`, `generate-showcase-images.ts`, and `start-server.mjs`.
 - `static/showcase/` — generated 2× WebP previews for each template and document language (`860×1113` CSS aspect ratio); `static/showcase/zoom/` holds the 4× on-demand lightbox zoom variants.
 - `tests/` — unit and integration tests using Node’s built-in test runner via `tsx`.
 - `data/` — local data ignored by Git, including `data/backups/`.
